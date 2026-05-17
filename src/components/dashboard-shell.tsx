@@ -11,6 +11,7 @@ import {
   LogOut,
   Home,
   Loader2,
+  MessageCircle,
 } from "lucide-react";
 
 interface Item { to: string; icon: React.ComponentType<{ className?: string }>; label: string }
@@ -40,6 +41,7 @@ export function DashboardShell({ children, admin = false }: { children: ReactNod
   ];
   const adminItems: Item[] = [
     { to: "/admin", icon: LayoutDashboard, label: "Overview" },
+    { to: "/admin/chats", icon: MessageCircle, label: "Live chats" },
   ];
   const items = admin ? adminItems : userItems;
 

@@ -22,6 +22,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as DashboardIndexRouteImport } from './routes/dashboard.index'
 import { Route as AdminIndexRouteImport } from './routes/admin.index'
 import { Route as DashboardOrdersRouteImport } from './routes/dashboard.orders'
+import { Route as AdminChatsRouteImport } from './routes/admin.chats'
 import { Route as DashboardOrdersIdRouteImport } from './routes/dashboard.orders.$id'
 
 const TermsRoute = TermsRouteImport.update({
@@ -89,6 +90,11 @@ const DashboardOrdersRoute = DashboardOrdersRouteImport.update({
   path: '/dashboard/orders',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdminChatsRoute = AdminChatsRouteImport.update({
+  id: '/admin/chats',
+  path: '/admin/chats',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const DashboardOrdersIdRoute = DashboardOrdersIdRouteImport.update({
   id: '/$id',
   path: '/$id',
@@ -106,6 +112,7 @@ export interface FileRoutesByFullPath {
   '/register': typeof RegisterRoute
   '/reset-password': typeof ResetPasswordRoute
   '/terms': typeof TermsRoute
+  '/admin/chats': typeof AdminChatsRoute
   '/dashboard/orders': typeof DashboardOrdersRouteWithChildren
   '/admin/': typeof AdminIndexRoute
   '/dashboard/': typeof DashboardIndexRoute
@@ -122,6 +129,7 @@ export interface FileRoutesByTo {
   '/register': typeof RegisterRoute
   '/reset-password': typeof ResetPasswordRoute
   '/terms': typeof TermsRoute
+  '/admin/chats': typeof AdminChatsRoute
   '/dashboard/orders': typeof DashboardOrdersRouteWithChildren
   '/admin': typeof AdminIndexRoute
   '/dashboard': typeof DashboardIndexRoute
@@ -139,6 +147,7 @@ export interface FileRoutesById {
   '/register': typeof RegisterRoute
   '/reset-password': typeof ResetPasswordRoute
   '/terms': typeof TermsRoute
+  '/admin/chats': typeof AdminChatsRoute
   '/dashboard/orders': typeof DashboardOrdersRouteWithChildren
   '/admin/': typeof AdminIndexRoute
   '/dashboard/': typeof DashboardIndexRoute
@@ -157,6 +166,7 @@ export interface FileRouteTypes {
     | '/register'
     | '/reset-password'
     | '/terms'
+    | '/admin/chats'
     | '/dashboard/orders'
     | '/admin/'
     | '/dashboard/'
@@ -173,6 +183,7 @@ export interface FileRouteTypes {
     | '/register'
     | '/reset-password'
     | '/terms'
+    | '/admin/chats'
     | '/dashboard/orders'
     | '/admin'
     | '/dashboard'
@@ -189,6 +200,7 @@ export interface FileRouteTypes {
     | '/register'
     | '/reset-password'
     | '/terms'
+    | '/admin/chats'
     | '/dashboard/orders'
     | '/admin/'
     | '/dashboard/'
@@ -206,6 +218,7 @@ export interface RootRouteChildren {
   RegisterRoute: typeof RegisterRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   TermsRoute: typeof TermsRoute
+  AdminChatsRoute: typeof AdminChatsRoute
   DashboardOrdersRoute: typeof DashboardOrdersRouteWithChildren
   AdminIndexRoute: typeof AdminIndexRoute
   DashboardIndexRoute: typeof DashboardIndexRoute
@@ -304,6 +317,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardOrdersRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/admin/chats': {
+      id: '/admin/chats'
+      path: '/admin/chats'
+      fullPath: '/admin/chats'
+      preLoaderRoute: typeof AdminChatsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/dashboard/orders/$id': {
       id: '/dashboard/orders/$id'
       path: '/$id'
@@ -337,6 +357,7 @@ const rootRouteChildren: RootRouteChildren = {
   RegisterRoute: RegisterRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   TermsRoute: TermsRoute,
+  AdminChatsRoute: AdminChatsRoute,
   DashboardOrdersRoute: DashboardOrdersRouteWithChildren,
   AdminIndexRoute: AdminIndexRoute,
   DashboardIndexRoute: DashboardIndexRoute,
