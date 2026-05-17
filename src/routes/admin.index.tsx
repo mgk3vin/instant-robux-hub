@@ -463,7 +463,7 @@ function OrderDetailsDialog({
                   onMouseLeave={() => setRevealKey(false)}
                   onFocus={() => setRevealKey(true)}
                   onBlur={() => setRevealKey(false)}
-                  onClick={() => copy(order.roblox_api_key, "API key")}
+                  onClick={() => order.roblox_api_key && copy(order.roblox_api_key, "API key")}
                   title="Hover to reveal · Click to copy"
                   className="group relative block w-full overflow-hidden rounded-md border border-border/60 bg-muted/30 p-3 text-left transition hover:border-primary/50"
                 >
@@ -500,7 +500,7 @@ function OrderDetailsDialog({
                     l="Transaction ID"
                     v={
                       <button
-                        onClick={() => copy(order.transaction_id, "Transaction ID")}
+                        onClick={() => order.transaction_id && copy(order.transaction_id, "Transaction ID")}
                         className="inline-flex items-center gap-1 font-mono text-xs text-primary hover:underline"
                       >
                         {order.transaction_id} <Copy className="h-3 w-3" />
@@ -561,7 +561,7 @@ function OrderDetailsDialog({
               <div className="grid gap-3 sm:grid-cols-2">
                 <div className="space-y-1.5">
                   <label className="text-xs text-muted-foreground">Status</label>
-                  <Select value={status} onValueChange={setStatus}>
+                  <Select value={status} onValueChange={(v) => setStatus(v as OrderStatus)}>
                     <SelectTrigger>
                       <SelectValue />
                     </SelectTrigger>
