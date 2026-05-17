@@ -25,47 +25,58 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const { data: sub } = supabase.auth.onAuthStateChange((_e, s) => {
-      setSession(s);
-      setUser(s?.user ?? null);
-      if (s?.user) {
-        setTimeout(() => {
-          supabase
-            .from("user_roles")
-            .select("role")
-            .eq("user_id", s.user.id)
-            .eq("role", "admin")
-            .maybeSingle()
-            .then(({ data }) => setIsAdmin(!!data));
-        }, 0);
-      } else {
+    let active = true;
+    let requestId = 0;
+
+    const applySession = async (nextSession: Session | null) => {
+      const currentRequest = ++requestId;
+      setLoading(true);
+      setSession(nextSession);
+      setUser(nextSession?.user ?? null);
+
+      if (!nextSession?.user) {
+        if (!active || currentRequest !== requestId) return;
         setIsAdmin(false);
+        setLoading(false);
+        return;
       }
+
+      try {
+        const { data } = await supabase
+          .from("user_roles")
+          .select("role")
+          .eq("user_id", nextSession.user.id)
+          .eq("role", "admin")
+          .maybeSingle();
+
+        if (!active || currentRequest !== requestId) return;
+        setIsAdmin(!!data);
+      } catch {
+        if (!active || currentRequest !== requestId) return;
+        setIsAdmin(false);
+      } finally {
+        if (active && currentRequest === requestId) setLoading(false);
+      }
+    };
+
+    const { data: sub } = supabase.auth.onAuthStateChange((_e, s) => {
+      void applySession(s);
     });
 
     supabase.auth
       .getSession()
-      .then(({ data: { session } }) => {
-        setSession(session);
-        setUser(session?.user ?? null);
-        if (session?.user) {
-          supabase
-            .from("user_roles")
-            .select("role")
-            .eq("user_id", session.user.id)
-            .eq("role", "admin")
-            .maybeSingle()
-            .then(({ data }) => setIsAdmin(!!data));
-        }
-      })
+      .then(({ data: { session } }) => applySession(session))
       .catch(() => {
         setSession(null);
         setUser(null);
         setIsAdmin(false);
-      })
-      .finally(() => setLoading(false));
+        setLoading(false);
+      });
 
-    return () => sub.subscription.unsubscribe();
+    return () => {
+      active = false;
+      sub.subscription.unsubscribe();
+    };
   }, []);
 
   const signOut = async () => {

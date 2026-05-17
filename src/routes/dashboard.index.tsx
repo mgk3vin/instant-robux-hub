@@ -11,7 +11,13 @@ import { Plus, ShoppingBag, Clock, CheckCircle2 } from "lucide-react";
 
 export const Route = createFileRoute("/dashboard/")({ component: DashboardHome });
 
-interface Order { id: string; package_name: string; package_price: number; status: string; created_at: string }
+interface Order {
+  id: string;
+  package_name: string;
+  package_price: number;
+  status: string;
+  created_at: string;
+}
 
 function DashboardHome() {
   const { user } = useAuth();
@@ -45,7 +51,9 @@ function DashboardHome() {
           <p className="text-sm text-muted-foreground">{user?.email}</p>
         </div>
         <Button asChild className="bg-gradient-primary text-primary-foreground">
-          <Link to="/new-order"><Plus className="mr-1.5 h-4 w-4" /> New order</Link>
+          <Link to="/new-order">
+            <Plus className="mr-1.5 h-4 w-4" /> New order
+          </Link>
         </Button>
       </div>
 
@@ -87,11 +95,15 @@ function DashboardHome() {
               >
                 <div>
                   <div className="font-medium">{o.package_name}</div>
-                  <div className="text-xs text-muted-foreground">{new Date(o.created_at).toLocaleString()}</div>
+                  <div className="text-xs text-muted-foreground">
+                    {new Date(o.created_at).toLocaleString()}
+                  </div>
                 </div>
                 <div className="flex items-center gap-3">
                   <span className="font-medium">${Number(o.package_price).toFixed(2)}</span>
-                  <Badge variant="outline" className={STATUS_COLOR[o.status]}>{STATUS_LABEL[o.status]}</Badge>
+                  <Badge variant="outline" className={STATUS_COLOR[o.status]}>
+                    {STATUS_LABEL[o.status]}
+                  </Badge>
                 </div>
               </Link>
             ))}
@@ -102,7 +114,15 @@ function DashboardHome() {
   );
 }
 
-function StatCard({ icon: Icon, label, value }: { icon: React.ComponentType<{ className?: string }>; label: string; value: number }) {
+function StatCard({
+  icon: Icon,
+  label,
+  value,
+}: {
+  icon: React.ComponentType<{ className?: string }>;
+  label: string;
+  value: number;
+}) {
   return (
     <Card className="border-border/60 bg-gradient-card p-5 shadow-card-soft">
       <div className="flex items-center gap-3">
