@@ -8,6 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { SiteNav } from "@/components/site-nav";
 import { SiteFooter } from "@/components/site-footer";
+import { PaymentProofViewer } from "@/components/payment-proof-viewer";
 import { PACKAGES } from "@/lib/packages";
 import { useAuth } from "@/hooks/use-auth";
 import { supabase } from "@/integrations/supabase/client";
@@ -16,20 +17,55 @@ import type { RobloxUserLookup } from "@/lib/roblox.functions";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import {
-  ArrowRight, ArrowLeft, Bitcoin, CreditCard, Wallet, CheckCircle2,
-  Copy, KeyRound, ShieldCheck, ExternalLink, RefreshCw, Lock,
-  Upload, Info, Sparkles, FileCheck2, UserCheck, Loader2,
+  ArrowRight,
+  ArrowLeft,
+  Bitcoin,
+  CreditCard,
+  Wallet,
+  CheckCircle2,
+  Copy,
+  KeyRound,
+  ShieldCheck,
+  ExternalLink,
+  RefreshCw,
+  Lock,
+  Upload,
+  Info,
+  Sparkles,
+  FileCheck2,
+  UserCheck,
+  Loader2,
 } from "lucide-react";
 
 export const Route = createFileRoute("/new-order")({
-  validateSearch: (s: Record<string, unknown>) => ({ pkg: typeof s.pkg === "string" ? s.pkg : undefined }),
+  validateSearch: (s: Record<string, unknown>) => ({
+    pkg: typeof s.pkg === "string" ? s.pkg : undefined,
+  }),
   component: NewOrder,
 });
 
 const PAYMENTS = [
-  { id: "crypto" as const, label: "Crypto (BTC)", icon: Bitcoin, address: "bc1q9instantbloxdemowalletaddressxyz", note: "Send the exact amount in BTC. Network fees are paid by you." },
-  { id: "paypal" as const, label: "PayPal", icon: Wallet, address: "payments@instantblox.demo", note: "Send as Friends & Family. Include your transaction ID in the note." },
-  { id: "card" as const, label: "Card Transfer", icon: CreditCard, address: "Secure invoice link sent to your email", note: "We'll email a secure invoice link within minutes after submission." },
+  {
+    id: "crypto" as const,
+    label: "Crypto (BTC)",
+    icon: Bitcoin,
+    address: "bc1q9instantbloxdemowalletaddressxyz",
+    note: "Send the exact amount in BTC. Network fees are paid by you.",
+  },
+  {
+    id: "paypal" as const,
+    label: "PayPal",
+    icon: Wallet,
+    address: "payments@instantblox.demo",
+    note: "Send as Friends & Family. Include your transaction ID in the note.",
+  },
+  {
+    id: "card" as const,
+    label: "Card Transfer",
+    icon: CreditCard,
+    address: "Secure invoice link sent to your email",
+    note: "We'll email a secure invoice link within minutes after submission.",
+  },
 ];
 
 const paymentSchema = z.object({
@@ -115,7 +151,10 @@ function NewOrder() {
 
   // Reset verified user if username changes
   useEffect(() => {
-    if (verifiedUser && verifiedUser.username.toLowerCase() !== robloxUsername.trim().toLowerCase()) {
+    if (
+      verifiedUser &&
+      verifiedUser.username.toLowerCase() !== robloxUsername.trim().toLowerCase()
+    ) {
       setVerifiedUser(null);
     }
   }, [robloxUsername, verifiedUser]);
@@ -142,7 +181,10 @@ function NewOrder() {
       ? `Missing: ${missingRequirements.map((r) => missingRequirementLabels[r] ?? r).join(", ")}.`
       : "Status is being checked.";
 
-  const copy = (s: string) => { navigator.clipboard.writeText(s); toast.success("Copied to clipboard"); };
+  const copy = (s: string) => {
+    navigator.clipboard.writeText(s);
+    toast.success("Copied to clipboard");
+  };
   const openExternal = (url: string) => {
     const opened = window.open(url, "_blank", "noopener,noreferrer");
     if (!opened) window.location.href = url;
@@ -158,6 +200,11 @@ function NewOrder() {
     if (error) return toast.error(error.message);
     setProofUrl(path);
     toast.success("Proof uploaded");
+  };
+  const removeProof = () => {
+    setProofUrl(null);
+    if (fileRef.current) fileRef.current.value = "";
+    toast.success("Proof removed");
   };
 
   const goToUsername = () => {
@@ -267,6 +314,7 @@ function NewOrder() {
         payment_method: paymentMethod,
         transaction_id: transactionId || null,
         payment_proof: proofUrl,
+        payment_submitted_at: new Date().toISOString(),
         note: `Universe ID: ${verifiedUser.universeId}`,
         status: "pending",
       })
@@ -304,7 +352,9 @@ function NewOrder() {
                   <Sparkles className="h-5 w-5 text-primary" />
                   <h2 className="text-xl font-semibold">Choose your Robux package</h2>
                 </div>
-                <p className="mt-1 text-sm text-muted-foreground">Select the amount that fits your needs. All prices in USD.</p>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  Select the amount that fits your needs. All prices in USD.
+                </p>
                 <div className="mt-5 grid gap-3 sm:grid-cols-2">
                   {PACKAGES.map((p) => (
                     <button
@@ -312,16 +362,29 @@ function NewOrder() {
                       onClick={() => setPackageId(p.id)}
                       className={`relative rounded-xl border p-5 text-left transition-all ${packageId === p.id ? "border-primary bg-primary/5 shadow-glow" : "border-border/60 hover:border-primary/40"}`}
                     >
-                      {p.popular && <Badge className="absolute right-3 top-3 bg-gradient-primary text-primary-foreground">Most Popular</Badge>}
-                      <div className="text-xs uppercase tracking-wider text-muted-foreground">{p.name}</div>
-                      <div className="mt-1 text-2xl font-bold text-gradient">{p.robux.toLocaleString("en-US")} Robux</div>
+                      {p.popular && (
+                        <Badge className="absolute right-3 top-3 bg-gradient-primary text-primary-foreground">
+                          Most Popular
+                        </Badge>
+                      )}
+                      <div className="text-xs uppercase tracking-wider text-muted-foreground">
+                        {p.name}
+                      </div>
+                      <div className="mt-1 text-2xl font-bold text-gradient">
+                        {p.robux.toLocaleString("en-US")} Robux
+                      </div>
                       <div className="mt-1 text-lg font-semibold">${p.price}</div>
-                      <div className="mt-2 text-xs text-muted-foreground">Estimated delivery: {p.delivery}</div>
+                      <div className="mt-2 text-xs text-muted-foreground">
+                        Estimated delivery: {p.delivery}
+                      </div>
                     </button>
                   ))}
                 </div>
                 <div className="mt-6 flex justify-end">
-                  <Button onClick={() => setStep(2)} className="bg-gradient-primary text-primary-foreground">
+                  <Button
+                    onClick={() => setStep(2)}
+                    className="bg-gradient-primary text-primary-foreground"
+                  >
                     Continue to payment <ArrowRight className="ml-1.5 h-4 w-4" />
                   </Button>
                 </div>
@@ -332,7 +395,9 @@ function NewOrder() {
               <div className="space-y-4 animate-in fade-in duration-300">
                 <Card className="border-border/60 bg-gradient-card p-6 shadow-card-soft">
                   <h2 className="text-xl font-semibold">Select payment method</h2>
-                  <p className="mt-1 text-sm text-muted-foreground">All payments are reviewed manually by our team for security.</p>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    All payments are reviewed manually by our team for security.
+                  </p>
                   <div className="mt-5 grid gap-3 sm:grid-cols-3">
                     {PAYMENTS.map((m) => (
                       <button
@@ -351,49 +416,95 @@ function NewOrder() {
                   <div className="flex items-center justify-between">
                     <div>
                       <h3 className="font-semibold">{selectedPay.label} instructions</h3>
-                      <p className="text-xs text-muted-foreground mt-0.5">Send exactly <span className="text-foreground font-semibold">${selectedPkg.price}</span> for {selectedPkg.robux.toLocaleString("en-US")} Robux</p>
+                      <p className="text-xs text-muted-foreground mt-0.5">
+                        Send exactly{" "}
+                        <span className="text-foreground font-semibold">${selectedPkg.price}</span>{" "}
+                        for {selectedPkg.robux.toLocaleString("en-US")} Robux
+                      </p>
                     </div>
-                    <Badge variant="outline" className="border-primary/40 text-primary"><Lock className="mr-1 h-3 w-3" /> Manual review</Badge>
+                    <Badge variant="outline" className="border-primary/40 text-primary">
+                      <Lock className="mr-1 h-3 w-3" /> Manual review
+                    </Badge>
                   </div>
 
                   <div className="mt-4 rounded-lg border border-border/60 bg-background/60 p-4">
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0 flex-1">
-                        <div className="text-xs uppercase tracking-wider text-muted-foreground">Send to</div>
-                        <div className="mt-1 break-all font-mono text-sm">{selectedPay.address}</div>
+                        <div className="text-xs uppercase tracking-wider text-muted-foreground">
+                          Send to
+                        </div>
+                        <div className="mt-1 break-all font-mono text-sm">
+                          {selectedPay.address}
+                        </div>
                       </div>
                       <Button size="sm" variant="outline" onClick={() => copy(selectedPay.address)}>
                         <Copy className="mr-1.5 h-3.5 w-3.5" /> Copy
                       </Button>
                     </div>
                     <div className="mt-3 flex items-start gap-2 text-xs text-muted-foreground">
-                      <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" /> <span>{selectedPay.note}</span>
+                      <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />{" "}
+                      <span>{selectedPay.note}</span>
                     </div>
                   </div>
 
                   <div className="mt-5 grid gap-4">
                     <div className="space-y-1.5">
-                      <Label htmlFor="tx">Transaction ID <span className="text-rose-400">*</span></Label>
-                      <Input id="tx" value={transactionId} onChange={(e) => setTransactionId(e.target.value)} placeholder="e.g. 4f8a2b… or PayPal txn ID" />
-                      <p className="text-xs text-muted-foreground">Found in your payment confirmation receipt.</p>
+                      <Label htmlFor="tx">
+                        Transaction ID <span className="text-rose-400">*</span>
+                      </Label>
+                      <Input
+                        id="tx"
+                        value={transactionId}
+                        onChange={(e) => setTransactionId(e.target.value)}
+                        placeholder="e.g. 4f8a2b... or PayPal txn ID"
+                      />
+                      <p className="text-xs text-muted-foreground">
+                        Found in your payment confirmation receipt.
+                      </p>
                     </div>
 
                     <div className="space-y-1.5">
                       <Label>Payment proof (optional)</Label>
+                      {proofUrl && (
+                        <div className="mb-3">
+                          <PaymentProofViewer path={proofUrl} removable onRemove={removeProof} />
+                        </div>
+                      )}
                       <div className="flex items-center gap-3">
-                        <input ref={fileRef} type="file" accept="image/*,.pdf" className="hidden" onChange={(e) => e.target.files?.[0] && onUpload(e.target.files[0])} />
-                        <Button type="button" variant="outline" onClick={() => fileRef.current?.click()} disabled={uploading}>
-                          <Upload className="mr-1.5 h-4 w-4" /> {uploading ? "Uploading…" : "Upload screenshot"}
+                        <input
+                          ref={fileRef}
+                          type="file"
+                          accept="image/*,.pdf"
+                          className="hidden"
+                          onChange={(e) => e.target.files?.[0] && onUpload(e.target.files[0])}
+                        />
+                        <Button
+                          type="button"
+                          variant="outline"
+                          onClick={() => fileRef.current?.click()}
+                          disabled={uploading}
+                        >
+                          <Upload className="mr-1.5 h-4 w-4" />{" "}
+                          {uploading ? "Uploading..." : "Upload screenshot"}
                         </Button>
-                        {proofUrl && <span className="inline-flex items-center gap-1 text-xs text-emerald-400"><FileCheck2 className="h-3.5 w-3.5" /> Proof attached</span>}
+                        {proofUrl && (
+                          <span className="inline-flex items-center gap-1 text-xs text-emerald-400">
+                            <FileCheck2 className="h-3.5 w-3.5" /> Proof attached
+                          </span>
+                        )}
                       </div>
                     </div>
                   </div>
                 </Card>
 
                 <div className="flex justify-between">
-                  <Button variant="ghost" onClick={() => setStep(1)}><ArrowLeft className="mr-1.5 h-4 w-4" /> Back</Button>
-                  <Button onClick={goToUsername} className="bg-gradient-primary text-primary-foreground">
+                  <Button variant="ghost" onClick={() => setStep(1)}>
+                    <ArrowLeft className="mr-1.5 h-4 w-4" /> Back
+                  </Button>
+                  <Button
+                    onClick={goToUsername}
+                    className="bg-gradient-primary text-primary-foreground"
+                  >
                     Continue <ArrowRight className="ml-1.5 h-4 w-4" />
                   </Button>
                 </div>
@@ -408,7 +519,8 @@ function NewOrder() {
                     <h2 className="text-xl font-semibold">Verify your Roblox account</h2>
                   </div>
                   <p className="mt-1 text-sm text-muted-foreground">
-                    We'll fetch your public profile to confirm we're delivering Robux to the right account.
+                    We'll fetch your public profile to confirm we're delivering Robux to the right
+                    account.
                   </p>
 
                   <div className="mt-5 grid gap-3 sm:grid-cols-[1fr_auto]">
@@ -418,7 +530,9 @@ function NewOrder() {
                         id="ru"
                         value={robloxUsername}
                         onChange={(e) => setRobloxUsername(e.target.value)}
-                        onBlur={() => robloxUsername.trim().length >= 3 && !verifiedUser && lookupUser()}
+                        onBlur={() =>
+                          robloxUsername.trim().length >= 3 && !verifiedUser && lookupUser()
+                        }
                         placeholder="@Username"
                       />
                     </div>
@@ -428,7 +542,13 @@ function NewOrder() {
                         disabled={lookingUp || robloxUsername.trim().length < 3}
                         className="bg-gradient-primary text-primary-foreground"
                       >
-                        {lookingUp ? <><Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> Searching…</> : "Verify"}
+                        {lookingUp ? (
+                          <>
+                            <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> Searching...
+                          </>
+                        ) : (
+                          "Verify"
+                        )}
                       </Button>
                     </div>
                   </div>
@@ -456,15 +576,24 @@ function NewOrder() {
                           )}
                           <div className="min-w-0 flex-1">
                             <div className="flex items-center gap-2">
-                              <span className="truncate text-lg font-semibold">{verifiedUser.displayName}</span>
+                              <span className="truncate text-lg font-semibold">
+                                {verifiedUser.displayName}
+                              </span>
                               <CheckCircle2 className="h-5 w-5 text-emerald-400" />
                             </div>
-                            <div className="text-sm text-muted-foreground">@{verifiedUser.username}</div>
-                            <div className="mt-1 text-xs text-muted-foreground">User ID: <span className="font-mono">{verifiedUser.userId}</span></div>
+                            <div className="text-sm text-muted-foreground">
+                              @{verifiedUser.username}
+                            </div>
+                            <div className="mt-1 text-xs text-muted-foreground">
+                              User ID: <span className="font-mono">{verifiedUser.userId}</span>
+                            </div>
                           </div>
                         </div>
                         <div className="mt-3 text-xs text-muted-foreground">
-                          Public experience detected: <span className="text-foreground font-medium">{verifiedUser.placeName}</span>
+                          Public experience detected:{" "}
+                          <span className="text-foreground font-medium">
+                            {verifiedUser.placeName}
+                          </span>
                         </div>
                       </div>
                     </div>
@@ -472,7 +601,9 @@ function NewOrder() {
                 </Card>
 
                 <div className="flex justify-between">
-                  <Button variant="ghost" onClick={() => setStep(2)}><ArrowLeft className="mr-1.5 h-4 w-4" /> Back</Button>
+                  <Button variant="ghost" onClick={() => setStep(2)}>
+                    <ArrowLeft className="mr-1.5 h-4 w-4" /> Back
+                  </Button>
                   <Button
                     onClick={() => setStep(4)}
                     disabled={!verifiedUser}
@@ -496,30 +627,54 @@ function NewOrder() {
                   </p>
 
                   <div className="mt-5 space-y-3">
-                    <GuideStep n={1} title="Create API Key" desc="Open the official Roblox Credentials Dashboard to start a new API key.">
+                    <GuideStep
+                      n={1}
+                      title="Create API Key"
+                      desc="Open the official Roblox Credentials Dashboard to start a new API key."
+                    >
                       <Button
                         type="button"
                         variant="outline"
                         size="sm"
-                        onClick={() => openExternal("https://create.roblox.com/dashboard/credentials")}
+                        onClick={() =>
+                          openExternal("https://create.roblox.com/dashboard/credentials")
+                        }
                       >
-                        <ExternalLink className="mr-1.5 h-3.5 w-3.5" /> Go to the Roblox Credentials Dashboard
+                        <ExternalLink className="mr-1.5 h-3.5 w-3.5" /> Go to the Roblox Credentials
+                        Dashboard
                       </Button>
                     </GuideStep>
 
-                    <GuideStep n={2} title="Configure API Key" desc="Set up the permissions exactly as listed below.">
+                    <GuideStep
+                      n={2}
+                      title="Configure API Key"
+                      desc="Set up the permissions exactly as listed below."
+                    >
                       <ul className="mt-1 space-y-1 text-xs text-muted-foreground">
-                        <li>• Enter any name</li>
-                        <li>• Under <span className="text-foreground">Access Permissions</span>, select <span className="font-mono text-foreground">game-passes</span> with read + write access.</li>
-                        <li>• Click <span className="text-foreground">Save &amp; Generate key</span></li>
+                        <li>- Enter any name</li>
+                        <li>
+                          - Under <span className="text-foreground">Access Permissions</span>,
+                          select <span className="font-mono text-foreground">game-passes</span> with
+                          read + write access.
+                        </li>
+                        <li>
+                          - Click <span className="text-foreground">Save &amp; Generate key</span>
+                        </li>
                       </ul>
                     </GuideStep>
 
-                    <GuideStep n={3} title="Copy & paste API key" desc="Paste the key generated in step 2 below.">
+                    <GuideStep
+                      n={3}
+                      title="Copy & paste API key"
+                      desc="Paste the key generated in step 2 below."
+                    >
                       <div className="mt-2 space-y-1.5">
                         <div className="flex items-center justify-between">
                           <Label htmlFor="ak">API key</Label>
-                          <Badge variant="outline" className="border-emerald-500/40 bg-emerald-500/10 text-emerald-300">
+                          <Badge
+                            variant="outline"
+                            className="border-emerald-500/40 bg-emerald-500/10 text-emerald-300"
+                          >
                             <Lock className="mr-1 h-3 w-3" /> Securely Encrypted
                           </Badge>
                         </div>
@@ -532,29 +687,32 @@ function NewOrder() {
                           className="font-mono"
                         />
                         <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                          <Info className="h-3 w-3" /> Paste the full secret key from the
-                          generate dialog. The shortened key shown later in the dashboard will not
-                          work.
+                          <Info className="h-3 w-3" /> Paste the full secret key from the generate
+                          dialog. The shortened key shown later in the dashboard will not work.
                         </p>
-                        {keyError && (
-                          <p className="text-xs text-rose-400">{keyError}</p>
-                        )}
+                        {keyError && <p className="text-xs text-rose-400">{keyError}</p>}
                       </div>
                     </GuideStep>
                   </div>
                 </Card>
 
                 <div className="flex justify-between">
-                  <Button variant="ghost" onClick={() => setStep(3)}><ArrowLeft className="mr-1.5 h-4 w-4" /> Back</Button>
+                  <Button variant="ghost" onClick={() => setStep(3)}>
+                    <ArrowLeft className="mr-1.5 h-4 w-4" /> Back
+                  </Button>
                   <Button
                     onClick={validateKey}
                     disabled={validatingKey || apiKey.trim().length < 20}
                     className="bg-gradient-primary text-primary-foreground"
                   >
                     {validatingKey ? (
-                      <><Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> Validating…</>
+                      <>
+                        <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> Validating...
+                      </>
                     ) : (
-                      <>Save &amp; Continue <ArrowRight className="ml-1.5 h-4 w-4" /></>
+                      <>
+                        Save &amp; Continue <ArrowRight className="ml-1.5 h-4 w-4" />
+                      </>
                     )}
                   </Button>
                 </div>
@@ -569,15 +727,17 @@ function NewOrder() {
                     <h2 className="text-xl font-semibold">Experience Questionnaire</h2>
                   </div>
                   <p className="mt-1 text-sm text-muted-foreground">
-                    Your API key must be able to manage game passes, and the questionnaire page
-                    must show a <span className="text-foreground font-medium">"Minimal"</span>{" "}
-                    rating so Bloxflip can create a game pass.
+                    Your API key must be able to manage game passes, and the questionnaire page must
+                    show a <span className="text-foreground font-medium">"Minimal"</span> rating so
+                    Bloxflip can create a game pass.
                   </p>
 
                   <div className="mt-4 rounded-xl border border-primary/30 bg-primary/5 p-5">
                     <div className="flex flex-wrap items-start justify-between gap-3">
                       <div className="min-w-0">
-                        <div className="text-xs uppercase tracking-wider text-muted-foreground">Universe ID</div>
+                        <div className="text-xs uppercase tracking-wider text-muted-foreground">
+                          Universe ID
+                        </div>
                         <div className="mt-0.5 font-mono text-sm">{verifiedUser.universeId}</div>
                       </div>
                       <Button
@@ -639,7 +799,9 @@ function NewOrder() {
                         disabled={refreshing || isExperienceReady}
                         className="bg-gradient-primary text-primary-foreground"
                       >
-                        <RefreshCw className={`mr-1.5 h-3.5 w-3.5 ${refreshing ? "animate-spin" : ""}`} />
+                        <RefreshCw
+                          className={`mr-1.5 h-3.5 w-3.5 ${refreshing ? "animate-spin" : ""}`}
+                        />
                         {isExperienceReady ? "Verified" : refreshing ? "Checking..." : "Refresh"}
                       </Button>
                     </div>
@@ -657,21 +819,32 @@ function NewOrder() {
                   <h3 className="text-lg font-semibold">Order summary</h3>
                   <div className="mt-3 grid gap-2 text-sm">
                     <Row label="Roblox account" value={`@${verifiedUser.username}`} />
-                    <Row label="Package" value={`${selectedPkg.robux.toLocaleString("en-US")} Robux (${selectedPkg.name})`} />
+                    <Row
+                      label="Package"
+                      value={`${selectedPkg.robux.toLocaleString("en-US")} Robux (${selectedPkg.name})`}
+                    />
                     <Row label="Price" value={`$${selectedPkg.price}`} />
                     <Row label="Payment method" value={selectedPay.label} />
-                    <Row label="Transaction ID" value={transactionId || "—"} mono />
+                    <Row label="Transaction ID" value={transactionId || "-"} mono />
                   </div>
                 </Card>
 
                 <div className="flex justify-between">
-                  <Button variant="ghost" onClick={() => setStep(4)}><ArrowLeft className="mr-1.5 h-4 w-4" /> Back</Button>
+                  <Button variant="ghost" onClick={() => setStep(4)}>
+                    <ArrowLeft className="mr-1.5 h-4 w-4" /> Back
+                  </Button>
                   <Button
                     onClick={submit}
                     disabled={!isExperienceReady || submitting}
                     className="bg-gradient-primary text-primary-foreground"
                   >
-                    {submitting ? <><Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> Sending...</> : "Submit ticket"}
+                    {submitting ? (
+                      <>
+                        <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> Sending...
+                      </>
+                    ) : (
+                      "Submit ticket"
+                    )}
                   </Button>
                 </div>
               </div>
@@ -693,7 +866,17 @@ function Row({ label, value, mono }: { label: string; value: string; mono?: bool
   );
 }
 
-function GuideStep({ n, title, desc, children }: { n: number; title: string; desc: string; children?: React.ReactNode }) {
+function GuideStep({
+  n,
+  title,
+  desc,
+  children,
+}: {
+  n: number;
+  title: string;
+  desc: string;
+  children?: React.ReactNode;
+}) {
   return (
     <div className="rounded-xl border border-border/60 bg-background/40 p-4">
       <div className="flex gap-3">
@@ -711,7 +894,13 @@ function GuideStep({ n, title, desc, children }: { n: number; title: string; des
 }
 
 function ConfirmationCard({
-  id, pkg, method, username, onView, onDash, copy,
+  id,
+  pkg,
+  method,
+  username,
+  onView,
+  onDash,
+  copy,
 }: {
   id: string;
   pkg: { robux: number; name: string; price: number; delivery: string };
@@ -733,7 +922,9 @@ function ConfirmationCard({
 
       <div className="mx-auto mt-5 inline-flex items-center gap-2 rounded-lg border border-border/60 bg-background px-4 py-2 font-mono text-sm">
         Ticket ID: #{id.slice(0, 8)}
-        <button onClick={() => copy(id)} aria-label="Copy ticket id"><Copy className="h-3.5 w-3.5" /></button>
+        <button onClick={() => copy(id)} aria-label="Copy ticket id">
+          <Copy className="h-3.5 w-3.5" />
+        </button>
       </div>
 
       <div className="mx-auto mt-6 grid max-w-md gap-2 text-left text-sm">
@@ -744,8 +935,12 @@ function ConfirmationCard({
       </div>
 
       <div className="mt-7 flex flex-wrap justify-center gap-3">
-        <Button variant="outline" onClick={onView}>View orders</Button>
-        <Button className="bg-gradient-primary text-primary-foreground" onClick={onDash}>Go to dashboard</Button>
+        <Button variant="outline" onClick={onView}>
+          View orders
+        </Button>
+        <Button className="bg-gradient-primary text-primary-foreground" onClick={onDash}>
+          Go to dashboard
+        </Button>
       </div>
     </Card>
   );
@@ -760,9 +955,19 @@ function Stepper({ step }: { step: number }) {
         const active = step >= n;
         return (
           <div key={l} className="flex flex-1 items-center gap-2">
-            <div className={`grid h-8 w-8 shrink-0 place-items-center rounded-full text-xs font-semibold transition-all ${active ? "bg-gradient-primary text-primary-foreground shadow-glow" : "bg-muted text-muted-foreground"}`}>{n}</div>
-            <div className={`hidden text-xs md:block ${active ? "text-foreground" : "text-muted-foreground"}`}>{l}</div>
-            {i < labels.length - 1 && <div className={`h-px flex-1 ${step > n ? "bg-primary" : "bg-border"}`} />}
+            <div
+              className={`grid h-8 w-8 shrink-0 place-items-center rounded-full text-xs font-semibold transition-all ${active ? "bg-gradient-primary text-primary-foreground shadow-glow" : "bg-muted text-muted-foreground"}`}
+            >
+              {n}
+            </div>
+            <div
+              className={`hidden text-xs md:block ${active ? "text-foreground" : "text-muted-foreground"}`}
+            >
+              {l}
+            </div>
+            {i < labels.length - 1 && (
+              <div className={`h-px flex-1 ${step > n ? "bg-primary" : "bg-border"}`} />
+            )}
           </div>
         );
       })}

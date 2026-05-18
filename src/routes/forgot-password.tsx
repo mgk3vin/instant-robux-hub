@@ -30,14 +30,38 @@ function ForgotPage() {
     }
   };
   return (
-    <AuthShell title="Forgot password" subtitle="We'll email you a reset link"
-      footer={<Link to="/login" className="text-primary hover:underline">Back to sign in</Link>}>
-      {sent ? <p className="text-sm text-muted-foreground">If an account exists for {email}, a reset link is on its way.</p> : (
+    <AuthShell
+      title="Forgot password"
+      subtitle="We'll email you a reset link"
+      footer={
+        <Link to="/login" className="text-primary hover:underline">
+          Back to sign in
+        </Link>
+      }
+    >
+      {sent ? (
+        <p className="text-sm text-muted-foreground">
+          If an account exists for {email}, a reset link is on its way.
+        </p>
+      ) : (
         <form className="space-y-4" onSubmit={submit}>
-          <div className="space-y-1.5"><Label htmlFor="email">Email</Label>
-            <Input id="email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} /></div>
-          <Button type="submit" disabled={loading} className="w-full bg-gradient-primary text-primary-foreground">
-            {loading ? "Sending…" : "Send reset link"}</Button>
+          <div className="space-y-1.5">
+            <Label htmlFor="email">Email</Label>
+            <Input
+              id="email"
+              type="email"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+            />
+          </div>
+          <Button
+            type="submit"
+            disabled={loading}
+            className="w-full bg-gradient-primary text-primary-foreground"
+          >
+            {loading ? "Sending..." : "Send reset link"}
+          </Button>
         </form>
       )}
     </AuthShell>

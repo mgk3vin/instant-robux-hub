@@ -8,21 +8,15 @@ import { Badge } from "@/components/ui/badge";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import type { Tables } from "@/integrations/supabase/types";
-import {
-  MessageCircle,
-  Send,
-  CheckCircle2,
-  Trash2,
-  RotateCw,
-  Loader2,
-  Search,
-} from "lucide-react";
+import { STATUS_COLOR, STATUS_LABEL } from "@/lib/packages";
+import { MessageCircle, Send, CheckCircle2, Trash2, RotateCw, Loader2, Search } from "lucide-react";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/admin/chats")({ component: AdminChats });
 
 type Conversation = Tables<"chat_conversations">;
 type Message = Tables<"chat_messages">;
+type Order = Tables<"orders">;
 
 function AdminChats() {
   const { user } = useAuth();
@@ -32,6 +26,7 @@ function AdminChats() {
   const [search, setSearch] = useState("");
   const [activeId, setActiveId] = useState<string | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
+  const [activeOrder, setActiveOrder] = useState<Order | null>(null);
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -50,10 +45,8 @@ function AdminChats() {
     loadConversations();
     const ch = supabase
       .channel("admin:chat_conversations")
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "chat_conversations" },
-        () => loadConversations(),
+      .on("postgres_changes", { event: "*", schema: "public", table: "chat_conversations" }, () =>
+        loadConversations(),
       )
       .subscribe();
     return () => {
@@ -105,6 +98,21 @@ function AdminChats() {
   }, [conversations, filter, search]);
 
   const active = conversations.find((c) => c.id === activeId) ?? null;
+  const activeOrderId =
+    active && Object.prototype.hasOwnProperty.call(active, "order_id") ? active.order_id : null;
+
+  useEffect(() => {
+    if (!activeOrderId) {
+      setActiveOrder(null);
+      return;
+    }
+    supabase
+      .from("orders")
+      .select("*")
+      .eq("id", activeOrderId)
+      .maybeSingle()
+      .then(({ data }) => setActiveOrder(data ?? null));
+  }, [activeOrderId]);
 
   const sendReply = async () => {
     if (!active || !user || !input.trim()) return;
@@ -162,7 +170,7 @@ function AdminChats() {
               <Input
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search subject / user id…"
+                placeholder="Search subject / user id..."
                 className="pl-7"
               />
             </div>
@@ -258,6 +266,34 @@ function AdminChats() {
                 </div>
               </header>
 
+              {activeOrder && (
+                <div className="border-b border-border/60 bg-background/40 p-4">
+                  <div className="mb-2 text-xs uppercase tracking-wider text-muted-foreground">
+                    Linked order
+                  </div>
+                  <div className="grid gap-2 text-sm sm:grid-cols-2">
+                    <Info label="Order" value={`#${activeOrder.id.slice(0, 8)}`} mono />
+                    <Info
+                      label="Status"
+                      value={
+                        <Badge variant="outline" className={STATUS_COLOR[activeOrder.status]}>
+                          {STATUS_LABEL[activeOrder.status]}
+                        </Badge>
+                      }
+                    />
+                    <Info label="Roblox" value={`@${activeOrder.roblox_username}`} />
+                    <Info label="Payment" value={activeOrder.payment_method.toUpperCase()} />
+                    <Info
+                      label="Package"
+                      value={`${activeOrder.package_name} - $${Number(activeOrder.package_price).toFixed(2)}`}
+                    />
+                    {activeOrder.transaction_id && (
+                      <Info label="Transaction ID" value={activeOrder.transaction_id} mono />
+                    )}
+                  </div>
+                </div>
+              )}
+
               <div
                 ref={scrollRef}
                 className="flex-1 space-y-3 overflow-y-auto bg-background/40 p-4"
@@ -278,9 +314,7 @@ function AdminChats() {
                   value={input}
                   onChange={(e) => setInput(e.target.value)}
                   placeholder={
-                    active.status === "open"
-                      ? "Reply as support…"
-                      : "Reopen the chat to reply"
+                    active.status === "open" ? "Reply as support..." : "Reopen the chat to reply"
                   }
                   disabled={active.status !== "open" || sending}
                 />
@@ -296,6 +330,23 @@ function AdminChats() {
         </Card>
       </div>
     </DashboardShell>
+  );
+}
+
+function Info({
+  label,
+  value,
+  mono = false,
+}: {
+  label: string;
+  value: React.ReactNode;
+  mono?: boolean;
+}) {
+  return (
+    <div>
+      <div className="text-[10px] uppercase tracking-wider text-muted-foreground">{label}</div>
+      <div className={`mt-0.5 break-words ${mono ? "font-mono text-xs" : ""}`}>{value}</div>
+    </div>
   );
 }
 

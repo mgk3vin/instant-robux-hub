@@ -29,17 +29,51 @@ function LoginPage() {
     }
   };
   return (
-    <AuthShell title="Sign in" subtitle="Welcome back to InstantBlox"
-      footer={<>Don't have an account? <Link to="/register" className="text-primary hover:underline">Create one</Link></>}>
+    <AuthShell
+      title="Sign in"
+      subtitle="Welcome back to InstantBlox"
+      footer={
+        <>
+          Don't have an account?{" "}
+          <Link to="/register" className="text-primary hover:underline">
+            Create one
+          </Link>
+        </>
+      }
+    >
       <form className="space-y-4" onSubmit={submit}>
-        <div className="space-y-1.5"><Label htmlFor="email">Email</Label>
-          <Input id="email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} /></div>
         <div className="space-y-1.5">
-          <div className="flex items-center justify-between"><Label htmlFor="password">Password</Label>
-            <Link to="/forgot-password" className="text-xs text-primary hover:underline">Forgot?</Link></div>
-          <Input id="password" type="password" required value={password} onChange={(e) => setPassword(e.target.value)} /></div>
-        <Button type="submit" disabled={loading} className="w-full bg-gradient-primary text-primary-foreground">
-          {loading ? "Signing in…" : "Sign in"}</Button>
+          <Label htmlFor="email">Email</Label>
+          <Input
+            id="email"
+            type="email"
+            required
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+          />
+        </div>
+        <div className="space-y-1.5">
+          <div className="flex items-center justify-between">
+            <Label htmlFor="password">Password</Label>
+            <Link to="/forgot-password" className="text-xs text-primary hover:underline">
+              Forgot?
+            </Link>
+          </div>
+          <Input
+            id="password"
+            type="password"
+            required
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+          />
+        </div>
+        <Button
+          type="submit"
+          disabled={loading}
+          className="w-full bg-gradient-primary text-primary-foreground"
+        >
+          {loading ? "Signing in..." : "Sign in"}
+        </Button>
       </form>
     </AuthShell>
   );

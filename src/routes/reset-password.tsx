@@ -31,10 +31,23 @@ function ResetPage() {
   return (
     <AuthShell title="Set a new password" subtitle="Choose a strong password">
       <form className="space-y-4" onSubmit={submit}>
-        <div className="space-y-1.5"><Label htmlFor="password">New password</Label>
-          <Input id="password" type="password" required value={password} onChange={(e) => setPassword(e.target.value)} /></div>
-        <Button type="submit" disabled={loading} className="w-full bg-gradient-primary text-primary-foreground">
-          {loading ? "Saving…" : "Update password"}</Button>
+        <div className="space-y-1.5">
+          <Label htmlFor="password">New password</Label>
+          <Input
+            id="password"
+            type="password"
+            required
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+          />
+        </div>
+        <Button
+          type="submit"
+          disabled={loading}
+          className="w-full bg-gradient-primary text-primary-foreground"
+        >
+          {loading ? "Saving..." : "Update password"}
+        </Button>
       </form>
     </AuthShell>
   );

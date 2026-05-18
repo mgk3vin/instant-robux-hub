@@ -11,11 +11,12 @@ import { toast } from "sonner";
 
 type Conversation = Tables<"chat_conversations">;
 type Message = Tables<"chat_messages">;
+type Order = Tables<"orders">;
 
 const FAQS: { q: string; a: string }[] = [
   {
     q: "Where is my order?",
-    a: "Orders are processed manually after payment confirmation. Most are delivered within 5–30 minutes. You can track live status in My Orders.",
+    a: "Orders are processed manually after payment confirmation. Most are delivered within 5-30 minutes. You can track live status in My Orders.",
   },
   {
     q: "I paid but the status is still pending.",
@@ -23,7 +24,7 @@ const FAQS: { q: string; a: string }[] = [
   },
   {
     q: "How do I create a gamepass?",
-    a: "Open Roblox → your experience → Create → Pass. Set the price so that after Roblox's 30% tax, you receive the package amount in Robux. Then paste the gamepass URL during checkout.",
+    a: "Open Roblox -> your experience -> Create -> Pass. Set the price so that after Roblox's 30% tax, you receive the package amount in Robux. Then paste the gamepass URL during checkout.",
   },
   {
     q: "Robux were not delivered.",
@@ -43,6 +44,14 @@ const QUICK_SUBJECTS = [
   "Other",
 ];
 
+const STATUS_LABEL_FALLBACK: Record<string, string> = {
+  pending: "Pending",
+  payment_received: "Payment received",
+  processing: "Processing",
+  delivered: "Delivered",
+  cancelled: "Cancelled",
+};
+
 export function LiveChatWidget() {
   const { user, isAdmin, loading } = useAuth();
   const path = useRouterState({ select: (s) => s.location.pathname });
@@ -52,6 +61,8 @@ export function LiveChatWidget() {
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
   const [openFaq, setOpenFaq] = useState<number | null>(null);
+  const [orders, setOrders] = useState<Order[]>([]);
+  const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
 
   // Hide on admin routes (admins use the admin chat manager)
@@ -76,9 +87,23 @@ export function LiveChatWidget() {
     };
   }, [open, user]);
 
+  useEffect(() => {
+    if (!open || !user || conv) return;
+    supabase
+      .from("orders")
+      .select("*")
+      .eq("user_id", user.id)
+      .order("created_at", { ascending: false })
+      .limit(8)
+      .then(({ data }) => {
+        setOrders(data ?? []);
+      });
+  }, [conv, open, user]);
+
   // Load messages + subscribe to realtime updates
   useEffect(() => {
-    if (!conv) {
+    const conversationId = conv?.id;
+    if (!conversationId) {
       setMessages([]);
       return;
     }
@@ -86,22 +111,32 @@ export function LiveChatWidget() {
     supabase
       .from("chat_messages")
       .select("*")
-      .eq("conversation_id", conv.id)
+      .eq("conversation_id", conversationId)
       .order("created_at", { ascending: true })
       .then(({ data }) => {
         if (active) setMessages(data ?? []);
       });
 
     const channel = supabase
-      .channel(`chat:${conv.id}`)
+      .channel(`chat:${conversationId}`)
       .on(
         "postgres_changes",
-        { event: "INSERT", schema: "public", table: "chat_messages", filter: `conversation_id=eq.${conv.id}` },
+        {
+          event: "INSERT",
+          schema: "public",
+          table: "chat_messages",
+          filter: `conversation_id=eq.${conversationId}`,
+        },
         (payload) => setMessages((m) => [...m, payload.new as Message]),
       )
       .on(
         "postgres_changes",
-        { event: "UPDATE", schema: "public", table: "chat_conversations", filter: `id=eq.${conv.id}` },
+        {
+          event: "UPDATE",
+          schema: "public",
+          table: "chat_conversations",
+          filter: `id=eq.${conversationId}`,
+        },
         (payload) => setConv(payload.new as Conversation),
       )
       .subscribe();
@@ -118,11 +153,24 @@ export function LiveChatWidget() {
   const startConversation = async (subject: string, firstMessage?: string) => {
     if (!user) return;
     setBusy(true);
-    const { data, error } = await supabase
-      .from("chat_conversations")
-      .insert({ user_id: user.id, subject })
-      .select()
-      .single();
+    const selectedOrder = orders.find((order) => order.id === selectedOrderId) ?? null;
+    const insertConversation = async (withOrderId: boolean) =>
+      supabase
+        .from("chat_conversations")
+        .insert({
+          user_id: user.id,
+          subject: selectedOrder ? `${subject} - #${selectedOrder.id.slice(0, 8)}` : subject,
+          ...(withOrderId && selectedOrder ? { order_id: selectedOrder.id } : {}),
+        })
+        .select()
+        .single();
+
+    let { data, error } = await insertConversation(true);
+    if (error && /order_id|schema cache/i.test(error.message)) {
+      const fallback = await insertConversation(false);
+      data = fallback.data;
+      error = fallback.error;
+    }
     if (error || !data) {
       setBusy(false);
       toast.error(error?.message ?? "Could not start chat");
@@ -141,7 +189,9 @@ export function LiveChatWidget() {
       conversation_id: data.id,
       sender_id: null,
       sender_role: "system",
-      body: "Thanks for reaching out! A support agent will reply shortly. In the meantime, please share any order ID or details that may help.",
+      body: selectedOrder
+        ? `Linked order #${selectedOrder.id.slice(0, 8)}: ${selectedOrder.package_name}, ${selectedOrder.payment_method.toUpperCase()}, ${STATUS_LABEL_FALLBACK[selectedOrder.status] ?? selectedOrder.status}, @${selectedOrder.roblox_username}. A support agent will reply shortly.`
+        : "Thanks for reaching out! A support agent will reply shortly. In the meantime, please share any order ID or details that may help.",
     });
     setBusy(false);
   };
@@ -218,10 +268,16 @@ export function LiveChatWidget() {
               openFaq={openFaq}
               setOpenFaq={setOpenFaq}
               onStart={startConversation}
+              orders={orders}
+              selectedOrderId={selectedOrderId}
+              setSelectedOrderId={setSelectedOrderId}
             />
           ) : (
             <>
-              <div ref={scrollRef} className="flex-1 space-y-3 overflow-y-auto bg-background/40 p-4">
+              <div
+                ref={scrollRef}
+                className="flex-1 space-y-3 overflow-y-auto bg-background/40 p-4"
+              >
                 {messages.map((m) => (
                   <MessageBubble key={m.id} message={m} mine={m.sender_id === user!.id} />
                 ))}
@@ -243,7 +299,7 @@ export function LiveChatWidget() {
                     <Input
                       value={input}
                       onChange={(e) => setInput(e.target.value)}
-                      placeholder="Type your message…"
+                      placeholder="Type your message..."
                       autoFocus
                     />
                     <Button type="submit" size="icon" disabled={!input.trim()}>
@@ -251,11 +307,7 @@ export function LiveChatWidget() {
                     </Button>
                   </form>
                 ) : (
-                  <Button
-                    onClick={() => setConv(null)}
-                    variant="outline"
-                    className="w-full"
-                  >
+                  <Button onClick={() => setConv(null)} variant="outline" className="w-full">
                     Start new chat
                   </Button>
                 )}
@@ -281,11 +333,17 @@ function ChatHome({
   openFaq,
   setOpenFaq,
   onStart,
+  orders,
+  selectedOrderId,
+  setSelectedOrderId,
 }: {
   busy: boolean;
   openFaq: number | null;
   setOpenFaq: (i: number | null) => void;
   onStart: (subject: string, firstMessage?: string) => void;
+  orders: Order[];
+  selectedOrderId: string | null;
+  setSelectedOrderId: (id: string | null) => void;
 }) {
   return (
     <div className="flex-1 space-y-4 overflow-y-auto p-4">
@@ -301,7 +359,7 @@ function ChatHome({
                 className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-sm"
               >
                 <span>{f.q}</span>
-                <span className="text-xs text-muted-foreground">{openFaq === i ? "−" : "+"}</span>
+                <span className="text-xs text-muted-foreground">{openFaq === i ? "-" : "+"}</span>
               </button>
               {openFaq === i && (
                 <div className="space-y-2 px-3 pb-3 text-xs text-muted-foreground">
@@ -311,7 +369,7 @@ function ChatHome({
                     disabled={busy}
                     className="text-primary hover:underline"
                   >
-                    Still need help? Chat with us →
+                    Still need help? Chat with us
                   </button>
                 </div>
               )}
@@ -321,6 +379,45 @@ function ChatHome({
       </div>
 
       <div>
+        {orders.length > 0 && (
+          <div className="mb-4">
+            <div className="mb-2 text-xs uppercase tracking-wider text-muted-foreground">
+              Link an order
+            </div>
+            <div className="space-y-1.5">
+              <button
+                onClick={() => setSelectedOrderId(null)}
+                className={`w-full rounded-lg border px-3 py-2 text-left text-xs ${
+                  selectedOrderId === null
+                    ? "border-primary bg-primary/10 text-primary"
+                    : "border-border/60 bg-background hover:border-primary/50"
+                }`}
+              >
+                No specific order
+              </button>
+              {orders.map((order) => (
+                <button
+                  key={order.id}
+                  onClick={() => setSelectedOrderId(order.id)}
+                  className={`w-full rounded-lg border px-3 py-2 text-left text-xs ${
+                    selectedOrderId === order.id
+                      ? "border-primary bg-primary/10 text-primary"
+                      : "border-border/60 bg-background hover:border-primary/50"
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-mono">#{order.id.slice(0, 8)}</span>
+                    <span className="capitalize">{order.status.replace("_", " ")}</span>
+                  </div>
+                  <div className="mt-0.5 truncate text-muted-foreground">
+                    {order.package_name} - @{order.roblox_username}
+                  </div>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
         <div className="mb-2 text-xs uppercase tracking-wider text-muted-foreground">
           Start a new chat
         </div>
@@ -340,7 +437,7 @@ function ChatHome({
 
       {busy && (
         <div className="flex items-center justify-center py-2 text-xs text-muted-foreground">
-          <Loader2 className="mr-2 h-3 w-3 animate-spin" /> Opening chat…
+          <Loader2 className="mr-2 h-3 w-3 animate-spin" /> Opening chat...
         </div>
       )}
     </div>

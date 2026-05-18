@@ -20,29 +20,61 @@ export function SiteFooter() {
           <div>
             <h4 className="text-sm font-medium">Product</h4>
             <ul className="mt-3 space-y-2 text-sm text-muted-foreground">
-              <li><Link to="/" hash="packages" className="hover:text-foreground">Packages</Link></li>
-              <li><Link to="/new-order" className="hover:text-foreground">Create order</Link></li>
-              <li><Link to="/dashboard" className="hover:text-foreground">Dashboard</Link></li>
+              <li>
+                <Link to="/" hash="packages" className="hover:text-foreground">
+                  Packages
+                </Link>
+              </li>
+              <li>
+                <Link to="/new-order" className="hover:text-foreground">
+                  Create order
+                </Link>
+              </li>
+              <li>
+                <Link to="/dashboard" className="hover:text-foreground">
+                  Dashboard
+                </Link>
+              </li>
             </ul>
           </div>
           <div>
             <h4 className="text-sm font-medium">Legal</h4>
             <ul className="mt-3 space-y-2 text-sm text-muted-foreground">
-              <li><Link to="/terms" className="hover:text-foreground">Terms of Service</Link></li>
-              <li><Link to="/privacy" className="hover:text-foreground">Privacy Policy</Link></li>
-              <li><Link to="/refund" className="hover:text-foreground">Refund Policy</Link></li>
+              <li>
+                <Link to="/terms" className="hover:text-foreground">
+                  Terms of Service
+                </Link>
+              </li>
+              <li>
+                <Link to="/privacy" className="hover:text-foreground">
+                  Privacy Policy
+                </Link>
+              </li>
+              <li>
+                <Link to="/refund" className="hover:text-foreground">
+                  Refund Policy
+                </Link>
+              </li>
             </ul>
           </div>
           <div>
             <h4 className="text-sm font-medium">Support</h4>
             <ul className="mt-3 space-y-2 text-sm text-muted-foreground">
-              <li><Link to="/contact" className="hover:text-foreground">Contact</Link></li>
-              <li><Link to="/" hash="faq" className="hover:text-foreground">FAQ</Link></li>
+              <li>
+                <Link to="/contact" className="hover:text-foreground">
+                  Contact
+                </Link>
+              </li>
+              <li>
+                <Link to="/" hash="faq" className="hover:text-foreground">
+                  FAQ
+                </Link>
+              </li>
             </ul>
           </div>
         </div>
         <div className="mt-10 flex flex-col gap-2 border-t border-border/60 pt-6 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
-          <p>© {new Date().getFullYear()} InstantBlox. All rights reserved.</p>
+          <p>(c) {new Date().getFullYear()} InstantBlox. All rights reserved.</p>
           <p>InstantBlox is not affiliated with Roblox Corporation.</p>
         </div>
       </div>

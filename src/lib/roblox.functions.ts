@@ -13,10 +13,67 @@ export type RobloxUserLookup =
     }
   | { ok: false; error: string };
 
+export type RobloxProfileLookup =
+  | {
+      ok: true;
+      userId: number;
+      username: string;
+      displayName: string;
+      avatarUrl: string | null;
+    }
+  | { ok: false; error: string };
+
+async function fetchRobloxAvatar(userId: number) {
+  try {
+    const avRes = await fetch(
+      `https://thumbnails.roblox.com/v1/users/avatar-headshot?userIds=${userId}&size=150x150&format=Png&isCircular=false`,
+      { headers: { accept: "application/json" } },
+    );
+    if (!avRes.ok) return null;
+    const avJson = (await avRes.json()) as {
+      data: Array<{ imageUrl: string; state: string }>;
+    };
+    return avJson.data?.[0]?.imageUrl ?? null;
+  } catch {
+    return null;
+  }
+}
+
+export const lookupRobloxProfile = createServerFn({ method: "POST" })
+  .inputValidator((input) => z.object({ username: z.string().trim().min(3).max(40) }).parse(input))
+  .handler(async ({ data }): Promise<RobloxProfileLookup> => {
+    try {
+      const userRes = await fetch("https://users.roblox.com/v1/usernames/users", {
+        method: "POST",
+        headers: { "content-type": "application/json", accept: "application/json" },
+        body: JSON.stringify({ usernames: [data.username], excludeBannedUsers: false }),
+      });
+      if (!userRes.ok) {
+        return { ok: false, error: "Could not reach Roblox. Please try again." };
+      }
+      const userJson = (await userRes.json()) as {
+        data: Array<{ id: number; name: string; displayName: string }>;
+      };
+      const user = userJson.data?.[0];
+      if (!user) {
+        return { ok: false, error: "No Roblox user found with that username." };
+      }
+
+      return {
+        ok: true,
+        userId: user.id,
+        username: user.name,
+        displayName: user.displayName,
+        avatarUrl: await fetchRobloxAvatar(user.id),
+      };
+    } catch (e) {
+      console.error("lookupRobloxProfile error", e);
+      return { ok: false, error: "Could not reach Roblox. Please try again in a moment." };
+    }
+  });
+
 export const lookupRobloxUser = createServerFn({ method: "POST" })
-  .inputValidator((input) =>
-    z.object({ username: z.string().trim().min(3).max(40) }).parse(input),
-  )
+  .inputValidator((input) => z.object({ username: z.string().trim().min(3).max(40) }).parse(input))
   .handler(async ({ data }): Promise<RobloxUserLookup> => {
     try {
       // Step A: username -> userId
@@ -56,29 +113,12 @@ export const lookupRobloxUser = createServerFn({ method: "POST" })
         };
       }
 
-      // Step C: avatar headshot
-      let avatarUrl: string | null = null;
-      try {
-        const avRes = await fetch(
-          `https://thumbnails.roblox.com/v1/users/avatar-headshot?userIds=${u.id}&size=150x150&format=Png&isCircular=false`,
-          { headers: { accept: "application/json" } },
-        );
-        if (avRes.ok) {
-          const avJson = (await avRes.json()) as {
-            data: Array<{ imageUrl: string; state: string }>;
-          };
-          avatarUrl = avJson.data?.[0]?.imageUrl ?? null;
-        }
-      } catch {
-        // optional
-      }
-
       return {
         ok: true,
         userId: u.id,
         username: u.name,
         displayName: u.displayName,
-        avatarUrl,
+        avatarUrl: await fetchRobloxAvatar(u.id),
         universeId: game.id,
         placeName: game.name,
       };

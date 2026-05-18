@@ -24,9 +24,14 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { supabase } from "@/integrations/supabase/client";
 import type { Enums, Tables } from "@/integrations/supabase/types";
 import { STATUS_COLOR, STATUS_LABEL } from "@/lib/packages";
+import { OrderTimeline } from "@/components/order-timeline";
+import { PaymentProofViewer } from "@/components/payment-proof-viewer";
+import { lookupRobloxProfile } from "@/lib/roblox.functions";
+import { useServerFn } from "@tanstack/react-start";
 import type { LucideIcon } from "lucide-react";
 import {
   ArrowDown,
+  ArrowRight,
   ArrowUp,
   ArrowUpDown,
   ShoppingBag,
@@ -62,6 +67,12 @@ const SORT_LABELS: Record<SortKey, string> = {
   payment_method: "Method",
   status: "Status",
   created_at: "Date",
+};
+
+const NEXT_STATUS: Partial<Record<OrderStatus, OrderStatus>> = {
+  pending: "payment_received",
+  payment_received: "delivered",
+  processing: "delivered",
 };
 
 function AdminHome() {
@@ -130,7 +141,7 @@ function AdminHome() {
             <div className="relative">
               <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <Input
-                placeholder="Search…"
+                placeholder="Search..."
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
                 className="pl-9 w-[220px]"
@@ -302,65 +313,81 @@ function OrderDetailsDialog({
 }) {
   const [roblox, setRoblox] = useState<RobloxInfo | null>(null);
   const [loadingRoblox, setLoadingRoblox] = useState(false);
-  const [proofUrl, setProofUrl] = useState<string | null>(null);
-  const [adminNote, setAdminNote] = useState("");
+  const [customerNote, setCustomerNote] = useState("");
+  const [internalNote, setInternalNote] = useState("");
   const [status, setStatus] = useState<OrderStatus>("pending");
   const [saving, setSaving] = useState(false);
   const [revealKey, setRevealKey] = useState(false);
+  const [copyArmed, setCopyArmed] = useState(false);
+  const lookupProfile = useServerFn(lookupRobloxProfile);
 
   useEffect(() => {
     if (!order) return;
-    setAdminNote(order.admin_note ?? "");
+    setCustomerNote(order.admin_note ?? "");
+    setInternalNote(order.internal_note ?? "");
     setStatus(order.status);
     setRoblox(null);
-    setProofUrl(null);
     setRevealKey(false);
+    setCopyArmed(false);
 
-    // Roblox lookup
     setLoadingRoblox(true);
+    let active = true;
     (async () => {
       try {
-        const res = await fetch("https://users.roblox.com/v1/usernames/users", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ usernames: [order.roblox_username], excludeBannedUsers: false }),
-        });
-        const j = await res.json();
-        const user = j?.data?.[0];
-        if (!user) {
+        const result = await lookupProfile({ data: { username: order.roblox_username } });
+        if (!active) return;
+        if (!result.ok) {
           setRoblox(null);
           return;
         }
-        let avatar: string | null = null;
-        try {
-          const aRes = await fetch(
-            `https://thumbnails.roblox.com/v1/users/avatar-headshot?userIds=${user.id}&size=150x150&format=Png&isCircular=false`,
-          );
-          const aJ = await aRes.json();
-          avatar = aJ?.data?.[0]?.imageUrl ?? null;
-        } catch {
-          /* ignore */
-        }
-        setRoblox({ id: user.id, name: user.name, displayName: user.displayName, avatar });
+        setRoblox({
+          id: result.userId,
+          name: result.username,
+          displayName: result.displayName,
+          avatar: result.avatarUrl,
+        });
       } catch {
         setRoblox(null);
       } finally {
-        setLoadingRoblox(false);
+        if (active) setLoadingRoblox(false);
       }
     })();
-
-    // Payment proof signed URL
-    if (order.payment_proof) {
-      supabase.storage
-        .from("payment-proofs")
-        .createSignedUrl(order.payment_proof, 3600)
-        .then(({ data }) => setProofUrl(data?.signedUrl ?? null));
-    }
-  }, [order]);
+    return () => {
+      active = false;
+    };
+  }, [lookupProfile, order]);
 
   const copy = (v: string, l: string) => {
     navigator.clipboard.writeText(v);
     toast.success(`${l} copied`);
+  };
+
+  const copyApiKey = () => {
+    if (!order?.roblox_api_key) return;
+    if (!copyArmed) {
+      setCopyArmed(true);
+      toast.info("Click copy again to confirm API key access");
+      return;
+    }
+    copy(order.roblox_api_key, "API key");
+    setCopyArmed(false);
+  };
+
+  const buildOrderUpdate = (nextStatus: OrderStatus) => {
+    const update: {
+      status: OrderStatus;
+      admin_note: string | null;
+      internal_note?: string | null;
+    } = {
+      status: nextStatus,
+      admin_note: customerNote || null,
+    };
+
+    if (order && Object.prototype.hasOwnProperty.call(order, "internal_note")) {
+      update.internal_note = internalNote || null;
+    }
+
+    return update;
   };
 
   const save = async () => {
@@ -368,13 +395,31 @@ function OrderDetailsDialog({
     setSaving(true);
     const { error } = await supabase
       .from("orders")
-      .update({ status, admin_note: adminNote || null })
+      .update(buildOrderUpdate(status))
       .eq("id", order.id);
     setSaving(false);
     if (error) return toast.error(error.message);
     toast.success("Order updated");
     onSaved();
     onClose();
+  };
+
+  const advanceToNextStep = async () => {
+    if (!order) return;
+    const nextStatus = NEXT_STATUS[status];
+    if (!nextStatus) return;
+
+    setSaving(true);
+    const { error } = await supabase
+      .from("orders")
+      .update(buildOrderUpdate(nextStatus))
+      .eq("id", order.id);
+    setSaving(false);
+    if (error) return toast.error(error.message);
+
+    setStatus(nextStatus);
+    toast.success(`Order moved to ${STATUS_LABEL[nextStatus]}`);
+    onSaved();
   };
 
   return (
@@ -408,7 +453,7 @@ function OrderDetailsDialog({
                 <div className="flex-1 space-y-1.5">
                   {loadingRoblox ? (
                     <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                      <Loader2 className="h-3.5 w-3.5 animate-spin" /> Loading Roblox profile…
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" /> Loading Roblox profile...
                     </div>
                   ) : roblox ? (
                     <>
@@ -445,7 +490,14 @@ function OrderDetailsDialog({
               </div>
             </Card>
 
-            {/* API key — blurred until hover */}
+            <Card className="border-border/60 bg-background/40 p-4">
+              <div className="mb-3 text-xs uppercase tracking-wider text-muted-foreground">
+                Progress timeline
+              </div>
+              <OrderTimeline status={status} />
+            </Card>
+
+            {/* API key - protected reveal and copy */}
             <Card className="border-border/60 bg-background/40 p-4">
               <div className="mb-2 flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2 text-xs uppercase tracking-wider text-muted-foreground">
@@ -453,32 +505,41 @@ function OrderDetailsDialog({
                   Roblox API key
                 </div>
                 <span className="text-[10px] uppercase tracking-wider text-emerald-400">
-                  Securely encrypted
+                  Sensitive
                 </span>
               </div>
+              <p className="mb-3 text-xs text-muted-foreground">
+                Reveal only while fulfilling the order. Copying requires a second click so keys are
+                not exposed by accident.
+              </p>
               {order.roblox_api_key ? (
-                <button
-                  type="button"
-                  onMouseEnter={() => setRevealKey(true)}
-                  onMouseLeave={() => setRevealKey(false)}
-                  onFocus={() => setRevealKey(true)}
-                  onBlur={() => setRevealKey(false)}
-                  onClick={() => order.roblox_api_key && copy(order.roblox_api_key, "API key")}
-                  title="Hover to reveal · Click to copy"
-                  className="group relative block w-full overflow-hidden rounded-md border border-border/60 bg-muted/30 p-3 text-left transition hover:border-primary/50"
-                >
-                  <code
-                    className={`block break-all font-mono text-xs transition-all duration-200 ${
-                      revealKey ? "blur-0" : "blur-sm select-none"
-                    }`}
+                <div className="space-y-3">
+                  <button
+                    type="button"
+                    onMouseEnter={() => setRevealKey(true)}
+                    onMouseLeave={() => setRevealKey(false)}
+                    onFocus={() => setRevealKey(true)}
+                    onBlur={() => setRevealKey(false)}
+                    title="Hover or focus to reveal"
+                    className="group relative block w-full overflow-hidden rounded-md border border-border/60 bg-muted/30 p-3 text-left transition hover:border-primary/50"
                   >
-                    {order.roblox_api_key}
-                  </code>
-                  <div className="pointer-events-none mt-2 flex items-center justify-between text-[10px] uppercase tracking-wider text-muted-foreground">
-                    <span>{revealKey ? "Click to copy" : "Hover to reveal"}</span>
-                    <Copy className="h-3 w-3" />
-                  </div>
-                </button>
+                    <code
+                      className={`block break-all font-mono text-xs transition-all duration-200 ${
+                        revealKey ? "blur-0" : "blur-sm select-none"
+                      }`}
+                    >
+                      {order.roblox_api_key}
+                    </code>
+                    <div className="pointer-events-none mt-2 flex items-center justify-between text-[10px] uppercase tracking-wider text-muted-foreground">
+                      <span>{revealKey ? "Visible while hovered" : "Hover to reveal"}</span>
+                      <ShieldCheck className="h-3 w-3" />
+                    </div>
+                  </button>
+                  <Button type="button" variant="outline" size="sm" onClick={copyApiKey}>
+                    <Copy className="h-3.5 w-3.5" />{" "}
+                    {copyArmed ? "Confirm copy API key" : "Copy API key"}
+                  </Button>
+                </div>
               ) : (
                 <p className="text-sm text-muted-foreground">No API key saved on this order.</p>
               )}
@@ -492,7 +553,7 @@ function OrderDetailsDialog({
               <div className="grid gap-3 sm:grid-cols-2">
                 <KV
                   l="Package"
-                  v={`${order.package_name} — $${Number(order.package_price).toFixed(2)}`}
+                  v={`${order.package_name} - $${Number(order.package_price).toFixed(2)}`}
                 />
                 <KV l="Payment method" v={order.payment_method?.toUpperCase()} />
                 {order.transaction_id && (
@@ -500,7 +561,9 @@ function OrderDetailsDialog({
                     l="Transaction ID"
                     v={
                       <button
-                        onClick={() => order.transaction_id && copy(order.transaction_id, "Transaction ID")}
+                        onClick={() =>
+                          order.transaction_id && copy(order.transaction_id, "Transaction ID")
+                        }
                         className="inline-flex items-center gap-1 font-mono text-xs text-primary hover:underline"
                       >
                         {order.transaction_id} <Copy className="h-3 w-3" />
@@ -537,18 +600,12 @@ function OrderDetailsDialog({
                 {order.note && <KV l="User note" v={order.note} />}
               </div>
 
-              {proofUrl && (
+              {order.payment_proof && (
                 <div className="mt-4">
                   <div className="mb-2 text-xs uppercase tracking-wider text-muted-foreground">
                     Payment proof
                   </div>
-                  <a href={proofUrl} target="_blank" rel="noreferrer">
-                    <img
-                      src={proofUrl}
-                      alt="Payment proof"
-                      className="max-h-[260px] rounded-lg border border-border/60"
-                    />
-                  </a>
+                  <PaymentProofViewer path={order.payment_proof} />
                 </div>
               )}
             </Card>
@@ -574,11 +631,36 @@ function OrderDetailsDialog({
                     </SelectContent>
                   </Select>
                 </div>
+                <div className="space-y-1.5">
+                  <label className="text-xs text-muted-foreground">Quick action</label>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={advanceToNextStep}
+                    disabled={saving || !NEXT_STATUS[status]}
+                    className="w-full justify-between"
+                  >
+                    <span>
+                      {NEXT_STATUS[status]
+                        ? `Next: ${STATUS_LABEL[NEXT_STATUS[status]]}`
+                        : "No next step"}
+                    </span>
+                    <ArrowRight className="h-4 w-4" />
+                  </Button>
+                </div>
                 <div className="space-y-1.5 sm:col-span-2">
-                  <label className="text-xs text-muted-foreground">Internal / customer note</label>
+                  <label className="text-xs text-muted-foreground">Message shown to customer</label>
                   <Textarea
-                    value={adminNote}
-                    onChange={(e) => setAdminNote(e.target.value)}
+                    value={customerNote}
+                    onChange={(e) => setCustomerNote(e.target.value)}
+                    rows={3}
+                  />
+                </div>
+                <div className="space-y-1.5 sm:col-span-2">
+                  <label className="text-xs text-muted-foreground">Internal admin note</label>
+                  <Textarea
+                    value={internalNote}
+                    onChange={(e) => setInternalNote(e.target.value)}
                     rows={3}
                   />
                 </div>
@@ -588,7 +670,7 @@ function OrderDetailsDialog({
                 disabled={saving}
                 className="w-full bg-gradient-primary text-primary-foreground"
               >
-                {saving ? "Saving…" : "Save changes"}
+                {saving ? "Saving..." : "Save changes"}
               </Button>
             </Card>
           </>

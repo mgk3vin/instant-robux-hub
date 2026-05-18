@@ -75,9 +75,13 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "InstantBlox — Buy Robux Quickly & Securely" },
-      { name: "description", content: "InstantBlox is a secure gamepass-based Robux delivery platform with manual verification and fast support." },
-      { property: "og:title", content: "InstantBlox — Buy Robux Quickly & Securely" },
+      { title: "InstantBlox - Buy Robux Quickly & Securely" },
+      {
+        name: "description",
+        content:
+          "InstantBlox is a secure gamepass-based Robux delivery platform with manual verification and fast support.",
+      },
+      { property: "og:title", content: "InstantBlox - Buy Robux Quickly & Securely" },
       { property: "og:description", content: "Fast, secure gamepass-based Robux delivery." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

@@ -10,6 +10,9 @@ import { STATUS_COLOR, STATUS_LABEL } from "@/lib/packages";
 import { ArrowLeft, Upload, Loader2, XCircle } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/hooks/use-auth";
+import { OrderTimeline } from "@/components/order-timeline";
+import { PaymentProofViewer } from "@/components/payment-proof-viewer";
+import { OrderReviewSection } from "@/components/order-review-section";
 
 export const Route = createFileRoute("/dashboard/orders/$id")({ component: OrderDetail });
 
@@ -51,6 +54,13 @@ function OrderDetail() {
     if (e2) return toast.error(e2.message);
     toast.success("Payment proof uploaded");
     load();
+  };
+  const removeProof = async () => {
+    if (!order?.payment_proof) return;
+    const { error } = await supabase.from("orders").update({ payment_proof: null }).eq("id", id);
+    if (error) return toast.error(error.message);
+    toast.success("Payment proof removed");
+    setOrder({ ...order, payment_proof: null });
   };
   const cancelOrder = async () => {
     if (!order || !canCancel(order.status)) return;
@@ -95,7 +105,7 @@ function OrderDetail() {
       <div className="grid gap-6 lg:grid-cols-3">
         <Card className="border-border/60 bg-gradient-card p-6 shadow-card-soft lg:col-span-2 space-y-4">
           <h2 className="text-lg font-semibold">Order details</h2>
-          <F l="Package" v={`${order.package_name} — $${Number(order.package_price).toFixed(2)}`} />
+          <F l="Package" v={`${order.package_name} - $${Number(order.package_price).toFixed(2)}`} />
           <F l="Roblox username" v={order.roblox_username} />
           {order.gamepass_link && (
             <F
@@ -138,15 +148,12 @@ function OrderDetail() {
           )}
         </Card>
         <Card className="border-border/60 bg-gradient-card p-6 shadow-card-soft space-y-4">
+          <h2 className="text-lg font-semibold">Progress</h2>
+          <OrderTimeline status={order.status} />
+        </Card>
+        <Card className="border-border/60 bg-gradient-card p-6 shadow-card-soft space-y-4">
           <h2 className="text-lg font-semibold">Payment proof</h2>
-          {order.payment_proof ? (
-            <div className="text-sm text-muted-foreground break-all">
-              Uploaded ✓<br />
-              <span className="text-xs">{order.payment_proof}</span>
-            </div>
-          ) : (
-            <p className="text-sm text-muted-foreground">No proof uploaded yet.</p>
-          )}
+          <PaymentProofViewer path={order.payment_proof} removable onRemove={removeProof} />
           <input
             ref={fileRef}
             type="file"
@@ -161,9 +168,12 @@ function OrderDetail() {
             variant="outline"
           >
             <Upload className="mr-1.5 h-4 w-4" />{" "}
-            {uploading ? "Uploading…" : order.payment_proof ? "Replace proof" : "Upload proof"}
+            {uploading ? "Uploading..." : order.payment_proof ? "Replace proof" : "Upload proof"}
           </Button>
         </Card>
+        <div className="lg:col-span-3">
+          <OrderReviewSection order={order} />
+        </div>
       </div>
     </DashboardShell>
   );

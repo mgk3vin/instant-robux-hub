@@ -31,12 +31,19 @@ export const Route = createFileRoute("/")({
 });
 
 function Landing() {
-  const [reviews, setReviews] = useState<Array<{ id: string; username: string; rating: number; review_text: string }>>([]);
+  const [reviews, setReviews] = useState<
+    Array<{ id: string; username: string; rating: number; review_text: string }>
+  >([]);
 
   useEffect(() => {
-    supabase.from("reviews").select("*").order("created_at", { ascending: false }).limit(6).then(({ data }) => {
-      if (data) setReviews(data);
-    });
+    supabase
+      .from("reviews")
+      .select("*")
+      .order("created_at", { ascending: false })
+      .limit(6)
+      .then(({ data }) => {
+        if (data) setReviews(data);
+      });
   }, []);
 
   return (
@@ -57,21 +64,35 @@ function Landing() {
               Buy Robux <span className="text-gradient">Quickly & Securely</span>
             </h1>
             <p className="mx-auto mt-6 max-w-2xl text-lg text-muted-foreground">
-              InstantBlox uses a safe gamepass-based delivery system with manual verification —
-              your order, reviewed by a real person, delivered in minutes.
+              InstantBlox uses a safe gamepass-based delivery system with manual verification - your
+              order, reviewed by a real person, delivered in minutes.
             </p>
             <div className="mt-10 flex flex-wrap justify-center gap-3">
-              <Button size="lg" className="bg-gradient-primary text-primary-foreground hover:opacity-90 shadow-glow" asChild>
-                <Link to="/new-order">Create Order <ArrowRight className="ml-2 h-4 w-4" /></Link>
+              <Button
+                size="lg"
+                className="bg-gradient-primary text-primary-foreground hover:opacity-90 shadow-glow"
+                asChild
+              >
+                <Link to="/new-order">
+                  Create Order <ArrowRight className="ml-2 h-4 w-4" />
+                </Link>
               </Button>
               <Button size="lg" variant="outline" asChild>
-                <Link to="/" hash="packages">View Packages</Link>
+                <Link to="/" hash="packages">
+                  View Packages
+                </Link>
               </Button>
             </div>
             <div className="mt-12 flex flex-wrap items-center justify-center gap-x-8 gap-y-3 text-sm text-muted-foreground">
-              <span className="flex items-center gap-1.5"><CheckCircle2 className="h-4 w-4 text-primary" /> No login required to browse</span>
-              <span className="flex items-center gap-1.5"><CheckCircle2 className="h-4 w-4 text-primary" /> Manual verification</span>
-              <span className="flex items-center gap-1.5"><CheckCircle2 className="h-4 w-4 text-primary" /> 5-min average delivery</span>
+              <span className="flex items-center gap-1.5">
+                <CheckCircle2 className="h-4 w-4 text-primary" /> No login required to browse
+              </span>
+              <span className="flex items-center gap-1.5">
+                <CheckCircle2 className="h-4 w-4 text-primary" /> Manual verification
+              </span>
+              <span className="flex items-center gap-1.5">
+                <CheckCircle2 className="h-4 w-4 text-primary" /> 5-min average delivery
+              </span>
             </div>
           </div>
         </div>
@@ -85,21 +106,33 @@ function Landing() {
         </div>
         <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
           {PACKAGES.map((p) => (
-            <Card key={p.id} className={`group relative overflow-hidden border-border/60 bg-gradient-card p-6 shadow-card-soft transition-all hover:-translate-y-1 hover:border-primary/40 hover:shadow-glow ${p.popular ? "ring-1 ring-primary/40" : ""}`}>
+            <Card
+              key={p.id}
+              className={`group relative overflow-hidden border-border/60 bg-gradient-card p-6 shadow-card-soft transition-all hover:-translate-y-1 hover:border-primary/40 hover:shadow-glow ${p.popular ? "ring-1 ring-primary/40" : ""}`}
+            >
               {p.popular && (
-                <Badge className="absolute right-4 top-4 bg-gradient-primary text-primary-foreground">Most Popular</Badge>
+                <Badge className="absolute right-4 top-4 bg-gradient-primary text-primary-foreground">
+                  Most Popular
+                </Badge>
               )}
               <div className="text-sm uppercase tracking-wider text-muted-foreground">{p.name}</div>
               <div className="mt-2 flex items-baseline gap-2">
-                <span className="text-4xl font-bold text-gradient">{p.robux.toLocaleString("en-US")}</span>
+                <span className="text-4xl font-bold text-gradient">
+                  {p.robux.toLocaleString("en-US")}
+                </span>
                 <span className="text-sm text-muted-foreground">Robux</span>
               </div>
               <div className="mt-1 text-2xl font-semibold">${p.price}</div>
               <div className="mt-4 flex items-center gap-1.5 text-sm text-muted-foreground">
                 <Clock className="h-4 w-4 text-primary" /> {p.delivery}
               </div>
-              <Button className="mt-6 w-full bg-gradient-primary text-primary-foreground hover:opacity-90" asChild>
-                <Link to="/new-order" search={{ pkg: p.id }}>Order now</Link>
+              <Button
+                className="mt-6 w-full bg-gradient-primary text-primary-foreground hover:opacity-90"
+                asChild
+              >
+                <Link to="/new-order" search={{ pkg: p.id }}>
+                  Order now
+                </Link>
               </Button>
             </Card>
           ))}
@@ -114,12 +147,31 @@ function Landing() {
           </div>
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
             {[
-              { icon: ShieldCheck, title: "Secure Delivery", desc: "End-to-end encrypted handling of every order." },
-              { icon: HeadphonesIcon, title: "Fast Support", desc: "Real humans on standby, average reply in minutes." },
-              { icon: Lock, title: "Manual Verification", desc: "Each order is checked by a person before fulfilment." },
-              { icon: Users, title: "Trusted by Thousands", desc: "12,000+ orders delivered with a 4.9★ rating." },
+              {
+                icon: ShieldCheck,
+                title: "Secure Delivery",
+                desc: "End-to-end encrypted handling of every order.",
+              },
+              {
+                icon: HeadphonesIcon,
+                title: "Fast Support",
+                desc: "Real humans on standby, average reply in minutes.",
+              },
+              {
+                icon: Lock,
+                title: "Manual Verification",
+                desc: "Each order is checked by a person before fulfilment.",
+              },
+              {
+                icon: Users,
+                title: "Trusted by Thousands",
+                desc: "12,000+ orders delivered with a 4.9 star rating.",
+              },
             ].map((f) => (
-              <Card key={f.title} className="border-border/60 bg-gradient-card p-6 shadow-card-soft">
+              <Card
+                key={f.title}
+                className="border-border/60 bg-gradient-card p-6 shadow-card-soft"
+              >
                 <div className="grid h-11 w-11 place-items-center rounded-xl bg-primary/15 text-primary">
                   <f.icon className="h-5 w-5" />
                 </div>
@@ -162,7 +214,7 @@ function Landing() {
                 ))}
               </div>
               <p className="mt-3 text-sm text-foreground/90">"{r.review_text}"</p>
-              <div className="mt-4 text-sm font-medium text-muted-foreground">— {r.username}</div>
+              <div className="mt-4 text-sm font-medium text-muted-foreground">- {r.username}</div>
             </Card>
           ))}
         </div>
@@ -176,11 +228,26 @@ function Landing() {
           </div>
           <Accordion type="single" collapsible className="w-full">
             {[
-              { q: "How does delivery work?", a: "You create a Roblox gamepass at the exact price we tell you. We purchase the gamepass to deliver the Robux — Roblox handles the actual transfer." },
-              { q: "How do I create a Roblox gamepass?", a: "Open Roblox, go to one of your experiences → Monetization → Passes → Create a Pass. We provide a step-by-step tutorial inside the order flow." },
-              { q: "How long does delivery take?", a: "Most orders are completed in under 5 minutes after payment is verified. Larger packages may take up to 15 minutes." },
-              { q: "Is this safe?", a: "Yes. We never ask for your Roblox password. All deliveries happen through the official gamepass system, and every order is manually reviewed." },
-              { q: "What payment methods are supported?", a: "Crypto, PayPal and Card — all handled manually. Instructions are shown after you create your order." },
+              {
+                q: "How does delivery work?",
+                a: "You create a Roblox gamepass at the exact price we tell you. We purchase the gamepass to deliver the Robux - Roblox handles the actual transfer.",
+              },
+              {
+                q: "How do I create a Roblox gamepass?",
+                a: "Open Roblox, go to one of your experiences -> Monetization -> Passes -> Create a Pass. We provide a step-by-step tutorial inside the order flow.",
+              },
+              {
+                q: "How long does delivery take?",
+                a: "Most orders are completed in under 5 minutes after payment is verified. Larger packages may take up to 15 minutes.",
+              },
+              {
+                q: "Is this safe?",
+                a: "Yes. We never ask for your Roblox password. All deliveries happen through the official gamepass system, and every order is manually reviewed.",
+              },
+              {
+                q: "What payment methods are supported?",
+                a: "Crypto, PayPal and Card - all handled manually. Instructions are shown after you create your order.",
+              },
             ].map((f, i) => (
               <AccordionItem key={i} value={`item-${i}`} className="border-border/60">
                 <AccordionTrigger className="text-left">{f.q}</AccordionTrigger>
@@ -198,8 +265,14 @@ function Landing() {
           <Zap className="mx-auto h-10 w-10 text-primary" />
           <h2 className="mt-4 text-3xl font-bold sm:text-4xl">Ready to get your Robux?</h2>
           <p className="mt-3 text-muted-foreground">Create your order in under a minute.</p>
-          <Button size="lg" className="mt-6 bg-gradient-primary text-primary-foreground hover:opacity-90" asChild>
-            <Link to="/new-order">Create Order <ArrowRight className="ml-2 h-4 w-4" /></Link>
+          <Button
+            size="lg"
+            className="mt-6 bg-gradient-primary text-primary-foreground hover:opacity-90"
+            asChild
+          >
+            <Link to="/new-order">
+              Create Order <ArrowRight className="ml-2 h-4 w-4" />
+            </Link>
           </Button>
         </Card>
       </section>

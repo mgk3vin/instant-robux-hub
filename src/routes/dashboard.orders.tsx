@@ -15,6 +15,9 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
 import { STATUS_COLOR, STATUS_LABEL } from "@/lib/packages";
+import { OrderTimeline } from "@/components/order-timeline";
+import { PaymentProofViewer } from "@/components/payment-proof-viewer";
+import { OrderReviewSection } from "@/components/order-review-section";
 import { Copy, ExternalLink, Eye, Plus, ShoppingBag, XCircle } from "lucide-react";
 import { toast } from "sonner";
 
@@ -187,39 +190,26 @@ function OrderDetailsDialog({ order, onCancel }: { order: Order; onCancel: () =>
               {order.transaction_id && (
                 <Info label="Transaction ID" value={order.transaction_id} mono />
               )}
-              {order.payment_proof && (
-                <Info label="Payment proof" value={order.payment_proof} mono />
-              )}
             </div>
           </section>
 
-          {order.roblox_api_key && (
+          <section className="rounded-lg border border-border/60 bg-background/60 p-4">
+            <div className="mb-3 text-xs uppercase tracking-wider text-muted-foreground">
+              Progress
+            </div>
+            <OrderTimeline status={order.status} />
+          </section>
+
+          {order.payment_proof && (
             <section className="rounded-lg border border-border/60 bg-background/60 p-4">
-              <div className="mb-2 flex items-center justify-between gap-3">
-                <div className="text-xs uppercase tracking-wider text-muted-foreground">
-                  Roblox API key
-                </div>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => copy(order.roblox_api_key, "API key")}
-                >
-                  <Copy className="h-3.5 w-3.5" /> Copy
-                </Button>
+              <div className="mb-3 text-xs uppercase tracking-wider text-muted-foreground">
+                Payment proof
               </div>
-              <button
-                type="button"
-                onClick={() => copy(order.roblox_api_key, "API key")}
-                className="group block w-full rounded-md border border-border/60 bg-muted/30 p-3 text-left font-mono text-xs transition-colors hover:bg-muted/50"
-                title="Hover to reveal, click to copy"
-              >
-                <span className="block max-h-32 overflow-auto whitespace-pre-wrap break-all blur-sm transition group-hover:blur-none group-focus-visible:blur-none">
-                  {order.roblox_api_key}
-                </span>
-              </button>
+              <PaymentProofViewer path={order.payment_proof} />
             </section>
           )}
+
+          <OrderReviewSection order={order} />
 
           {(order.gamepass_link || order.note || order.admin_note) && (
             <section className="space-y-3 rounded-lg border border-border/60 bg-muted/20 p-4">
