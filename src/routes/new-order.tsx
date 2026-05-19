@@ -73,6 +73,12 @@ const paymentSchema = z.object({
 });
 
 type VerifiedUser = Extract<RobloxUserLookup, { ok: true }>;
+type ReorderDraft = {
+  packageId?: string;
+  paymentMethod?: "crypto" | "paypal" | "card";
+  robloxUsername?: string;
+  apiKey?: string;
+};
 
 function formatAgeRating(ageRating: string) {
   const normalized = ageRating.replace(/[^a-z0-9]/gi, "").toUpperCase();
@@ -128,6 +134,7 @@ function NewOrder() {
   // Step 6
   const [submitting, setSubmitting] = useState(false);
   const [createdId, setCreatedId] = useState<string | null>(null);
+  const [reorderLoaded, setReorderLoaded] = useState(false);
 
   const fileRef = useRef<HTMLInputElement>(null);
   const lookupFn = useServerFn(lookupRobloxUser);
@@ -136,6 +143,30 @@ function NewOrder() {
   useEffect(() => {
     if (!loading && !user) nav({ to: "/login" });
   }, [loading, user, nav]);
+
+  useEffect(() => {
+    if (!user) return;
+    const raw = sessionStorage.getItem("instantblox:reorder-draft");
+    if (!raw) return;
+
+    try {
+      const draft = JSON.parse(raw) as ReorderDraft;
+      if (draft.packageId && PACKAGES.some((p) => p.id === draft.packageId)) {
+        setPackageId(draft.packageId);
+      }
+      if (draft.paymentMethod && PAYMENTS.some((p) => p.id === draft.paymentMethod)) {
+        setPaymentMethod(draft.paymentMethod);
+      }
+      if (draft.robloxUsername) setRobloxUsername(draft.robloxUsername);
+      if (draft.apiKey) setApiKey(draft.apiKey);
+      setReorderLoaded(true);
+      toast.success("Reorder details filled in");
+    } catch {
+      toast.error("Could not load reorder details");
+    } finally {
+      sessionStorage.removeItem("instantblox:reorder-draft");
+    }
+  }, [user]);
 
   // Reset key validation if api key changes
   useEffect(() => {
@@ -345,6 +376,15 @@ function NewOrder() {
         ) : (
           <>
             <Stepper step={step} />
+            {reorderLoaded && (
+              <div className="mb-5 rounded-lg border border-primary/30 bg-primary/10 p-4 text-sm shadow-violet-soft">
+                <div className="font-semibold text-primary">Instant reorder ready</div>
+                <p className="mt-1 text-muted-foreground">
+                  Package, payment method, Roblox username, and saved API key were filled from your
+                  previous order. Add the new transaction ID and continue verification.
+                </p>
+              </div>
+            )}
 
             {step === 1 && (
               <Card className="border-border/60 bg-gradient-card p-6 shadow-card-soft animate-in fade-in duration-300">
@@ -360,7 +400,7 @@ function NewOrder() {
                     <button
                       key={p.id}
                       onClick={() => setPackageId(p.id)}
-                      className={`relative rounded-xl border p-5 text-left transition-all ${packageId === p.id ? "border-primary bg-primary/5 shadow-glow" : "border-border/60 hover:border-primary/40"}`}
+                      className={`relative rounded-lg border p-5 text-left transition-premium ${packageId === p.id ? "border-primary bg-primary/5 shadow-glow" : "border-border/60 hover:border-primary/40 hover:-translate-y-0.5"}`}
                     >
                       {p.popular && (
                         <Badge className="absolute right-3 top-3 bg-gradient-primary text-primary-foreground">
@@ -403,7 +443,7 @@ function NewOrder() {
                       <button
                         key={m.id}
                         onClick={() => setPaymentMethod(m.id)}
-                        className={`flex flex-col items-center gap-2 rounded-xl border p-5 transition-all ${paymentMethod === m.id ? "border-primary bg-primary/5 shadow-glow" : "border-border/60 hover:border-primary/40"}`}
+                        className={`flex flex-col items-center gap-2 rounded-lg border p-5 transition-premium ${paymentMethod === m.id ? "border-primary bg-primary/5 shadow-glow" : "border-border/60 hover:border-primary/40 hover:-translate-y-0.5"}`}
                       >
                         <m.icon className="h-6 w-6 text-primary" />
                         <span className="font-medium">{m.label}</span>
@@ -561,7 +601,7 @@ function NewOrder() {
 
                   {verifiedUser && (
                     <div className="mt-5 animate-in fade-in slide-in-from-bottom-2 duration-300">
-                      <div className="rounded-xl border border-emerald-500/40 bg-emerald-500/5 p-5">
+                      <div className="rounded-lg border border-emerald-500/40 bg-emerald-500/5 p-5">
                         <div className="flex items-center gap-4">
                           {verifiedUser.avatarUrl ? (
                             <img
@@ -732,7 +772,7 @@ function NewOrder() {
                     Bloxflip can create a game pass.
                   </p>
 
-                  <div className="mt-4 rounded-xl border border-primary/30 bg-primary/5 p-5">
+                  <div className="mt-4 rounded-lg border border-primary/30 bg-primary/5 p-5">
                     <div className="flex flex-wrap items-start justify-between gap-3">
                       <div className="min-w-0">
                         <div className="text-xs uppercase tracking-wider text-muted-foreground">
@@ -878,7 +918,7 @@ function GuideStep({
   children?: React.ReactNode;
 }) {
   return (
-    <div className="rounded-xl border border-border/60 bg-background/40 p-4">
+    <div className="rounded-lg border border-border/60 bg-background/40 p-4">
       <div className="flex gap-3">
         <div className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-gradient-primary text-xs font-bold text-primary-foreground shadow-glow">
           {n}

@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { DashboardShell } from "@/components/dashboard-shell";
 import { Card } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -38,12 +39,12 @@ import {
   Clock,
   CheckCircle2,
   DollarSign,
-  Eye,
   Search,
   Copy,
   ExternalLink,
   ShieldCheck,
   Loader2,
+  PackageSearch,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -77,6 +78,7 @@ const NEXT_STATUS: Partial<Record<OrderStatus, OrderStatus>> = {
 
 function AdminHome() {
   const [orders, setOrders] = useState<Order[]>([]);
+  const [loading, setLoading] = useState(true);
   const [q, setQ] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [selected, setSelected] = useState<Order | null>(null);
@@ -85,12 +87,15 @@ function AdminHome() {
     direction: "desc",
   });
 
-  const load = () =>
-    supabase
+  const load = () => {
+    setLoading(true);
+    return supabase
       .from("orders")
       .select("*")
       .order("created_at", { ascending: false })
-      .then(({ data }) => setOrders(data ?? []));
+      .then(({ data }) => setOrders(data ?? []))
+      .finally(() => setLoading(false));
+  };
 
   useEffect(() => {
     load();
@@ -163,9 +168,9 @@ function AdminHome() {
           </div>
         </div>
 
-        <div className="overflow-x-auto">
+        <div className="max-h-[65vh] overflow-auto rounded-md border border-border/40">
           <table className="w-full text-sm">
-            <thead className="border-b border-border/60 text-left text-xs uppercase tracking-wider text-muted-foreground">
+            <thead className="table-head-sticky text-left text-xs uppercase tracking-wider text-muted-foreground">
               <tr>
                 <SortableHeader sortKey="id" sort={sort} onSort={toggleSort} />
                 <SortableHeader sortKey="roblox_username" sort={sort} onSort={toggleSort} />
@@ -173,42 +178,56 @@ function AdminHome() {
                 <SortableHeader sortKey="payment_method" sort={sort} onSort={toggleSort} />
                 <SortableHeader sortKey="status" sort={sort} onSort={toggleSort} />
                 <SortableHeader sortKey="created_at" sort={sort} onSort={toggleSort} />
-                <th className="px-3 py-3 text-right">Action</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border/60">
-              {filtered.map((o) => (
-                <tr key={o.id} className="hover:bg-muted/20">
-                  <td className="px-3 py-3 font-mono text-xs text-primary">#{o.id.slice(0, 8)}</td>
-                  <td className="px-3 py-3">{o.roblox_username}</td>
-                  <td className="px-3 py-3">{o.package_name}</td>
-                  <td className="px-3 py-3 uppercase text-xs text-muted-foreground">
-                    {o.payment_method}
-                  </td>
-                  <td className="px-3 py-3">
-                    <Badge variant="outline" className={STATUS_COLOR[o.status]}>
-                      {STATUS_LABEL[o.status]}
-                    </Badge>
-                  </td>
-                  <td className="px-3 py-3 text-muted-foreground">
-                    {new Date(o.created_at).toLocaleDateString()}
-                  </td>
-                  <td className="px-3 py-3 text-right">
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => setSelected(o)}
-                      className="text-xs"
-                    >
-                      <Eye className="mr-1.5 h-3.5 w-3.5" /> Details
-                    </Button>
-                  </td>
-                </tr>
-              ))}
-              {filtered.length === 0 && (
+              {loading ? (
+                <AdminTableSkeleton />
+              ) : (
+                filtered.map((o) => (
+                  <tr
+                    key={o.id}
+                    className="table-row-soft cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                    role="button"
+                    tabIndex={0}
+                    onClick={() => setSelected(o)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        setSelected(o);
+                      }
+                    }}
+                    aria-label={`Open order ${o.id.slice(0, 8)}`}
+                  >
+                    <td className="px-3 py-3 font-mono text-xs text-primary">
+                      #{o.id.slice(0, 8)}
+                    </td>
+                    <td className="px-3 py-3">{o.roblox_username}</td>
+                    <td className="px-3 py-3">{o.package_name}</td>
+                    <td className="px-3 py-3 uppercase text-xs text-muted-foreground">
+                      {o.payment_method}
+                    </td>
+                    <td className="px-3 py-3">
+                      <Badge variant="outline" className={STATUS_COLOR[o.status]}>
+                        {STATUS_LABEL[o.status]}
+                      </Badge>
+                    </td>
+                    <td className="px-3 py-3 text-muted-foreground">
+                      {new Date(o.created_at).toLocaleDateString()}
+                    </td>
+                  </tr>
+                ))
+              )}
+              {!loading && filtered.length === 0 && (
                 <tr>
-                  <td colSpan={7} className="py-12 text-center text-muted-foreground">
-                    No orders.
+                  <td colSpan={6} className="px-6 py-14">
+                    <EmptyOrdersState
+                      filtered={orders.length > 0}
+                      onClear={() => {
+                        setQ("");
+                        setStatusFilter("all");
+                      }}
+                    />
                   </td>
                 </tr>
               )}
@@ -225,6 +244,58 @@ function AdminHome() {
         }}
       />
     </DashboardShell>
+  );
+}
+
+function AdminTableSkeleton() {
+  return (
+    <>
+      {Array.from({ length: 6 }).map((_, i) => (
+        <tr key={i} className="border-b border-border/60">
+          <td className="px-3 py-3">
+            <Skeleton className="h-4 w-20" />
+          </td>
+          <td className="px-3 py-3">
+            <Skeleton className="h-4 w-28" />
+          </td>
+          <td className="px-3 py-3">
+            <Skeleton className="h-4 w-36" />
+          </td>
+          <td className="px-3 py-3">
+            <Skeleton className="h-4 w-16" />
+          </td>
+          <td className="px-3 py-3">
+            <Skeleton className="h-6 w-24 rounded-full" />
+          </td>
+          <td className="px-3 py-3">
+            <Skeleton className="h-4 w-20" />
+          </td>
+        </tr>
+      ))}
+    </>
+  );
+}
+
+function EmptyOrdersState({ filtered, onClear }: { filtered: boolean; onClear: () => void }) {
+  return (
+    <div className="mx-auto flex max-w-md flex-col items-center text-center">
+      <div className="grid h-12 w-12 place-items-center rounded-lg border border-primary/25 bg-primary/10 text-primary shadow-violet-soft">
+        <PackageSearch className="h-5 w-5" />
+      </div>
+      <h3 className="mt-4 text-base font-semibold">
+        {filtered ? "No orders match this view" : "No orders yet"}
+      </h3>
+      <p className="mt-2 text-sm text-muted-foreground">
+        {filtered
+          ? "Try clearing the current search or status filter to see the full queue."
+          : "New customer orders will appear here as soon as they are submitted."}
+      </p>
+      {filtered && (
+        <Button variant="outline" size="sm" className="mt-4" onClick={onClear}>
+          Clear filters
+        </Button>
+      )}
+    </div>
   );
 }
 
@@ -317,7 +388,6 @@ function OrderDetailsDialog({
   const [internalNote, setInternalNote] = useState("");
   const [status, setStatus] = useState<OrderStatus>("pending");
   const [saving, setSaving] = useState(false);
-  const [revealKey, setRevealKey] = useState(false);
   const [copyArmed, setCopyArmed] = useState(false);
   const lookupProfile = useServerFn(lookupRobloxProfile);
 
@@ -327,7 +397,6 @@ function OrderDetailsDialog({
     setInternalNote(order.internal_note ?? "");
     setStatus(order.status);
     setRoblox(null);
-    setRevealKey(false);
     setCopyArmed(false);
 
     setLoadingRoblox(true);
@@ -509,32 +578,20 @@ function OrderDetailsDialog({
                 </span>
               </div>
               <p className="mb-3 text-xs text-muted-foreground">
-                Reveal only while fulfilling the order. Copying requires a second click so keys are
-                not exposed by accident.
+                Only the beginning is shown here. Copying still uses the full key and requires a
+                second click so keys are not exposed by accident.
               </p>
               {order.roblox_api_key ? (
                 <div className="space-y-3">
-                  <button
-                    type="button"
-                    onMouseEnter={() => setRevealKey(true)}
-                    onMouseLeave={() => setRevealKey(false)}
-                    onFocus={() => setRevealKey(true)}
-                    onBlur={() => setRevealKey(false)}
-                    title="Hover or focus to reveal"
-                    className="group relative block w-full overflow-hidden rounded-md border border-border/60 bg-muted/30 p-3 text-left transition hover:border-primary/50"
-                  >
-                    <code
-                      className={`block break-all font-mono text-xs transition-all duration-200 ${
-                        revealKey ? "blur-0" : "blur-sm select-none"
-                      }`}
-                    >
-                      {order.roblox_api_key}
+                  <div className="relative block w-full overflow-hidden rounded-md border border-border/60 bg-muted/30 p-3 text-left">
+                    <code className="block break-all font-mono text-xs select-none">
+                      {maskApiKey(order.roblox_api_key)}
                     </code>
                     <div className="pointer-events-none mt-2 flex items-center justify-between text-[10px] uppercase tracking-wider text-muted-foreground">
-                      <span>{revealKey ? "Visible while hovered" : "Hover to reveal"}</span>
+                      <span>Preview only</span>
                       <ShieldCheck className="h-3 w-3" />
                     </div>
-                  </button>
+                  </div>
                   <Button type="button" variant="outline" size="sm" onClick={copyApiKey}>
                     <Copy className="h-3.5 w-3.5" />{" "}
                     {copyArmed ? "Confirm copy API key" : "Copy API key"}
@@ -678,6 +735,11 @@ function OrderDetailsDialog({
       </DialogContent>
     </Dialog>
   );
+}
+
+function maskApiKey(key: string) {
+  const visible = key.trim().slice(0, 12);
+  return `${visible}${key.length > visible.length ? "..." : ""}`;
 }
 
 function KV({ l, v }: { l: string; v: React.ReactNode }) {

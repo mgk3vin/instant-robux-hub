@@ -206,7 +206,7 @@ function AdminChats() {
                 <button
                   key={c.id}
                   onClick={() => setActiveId(c.id)}
-                  className={`flex w-full flex-col gap-1 border-b border-border/60 px-3 py-3 text-left text-sm transition hover:bg-muted/20 ${
+                  className={`table-row-soft flex w-full flex-col gap-1 border-b border-border/60 px-3 py-3 text-left text-sm transition ${
                     activeId === c.id ? "bg-primary/10" : ""
                   }`}
                 >

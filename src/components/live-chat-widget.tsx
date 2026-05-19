@@ -229,14 +229,15 @@ export function LiveChatWidget() {
       {!open && (
         <button
           onClick={() => setOpen(true)}
-          className="fixed bottom-5 right-5 z-50 flex items-center gap-2 rounded-full bg-gradient-primary px-4 py-3 text-sm font-medium text-primary-foreground shadow-glow transition hover:scale-105"
+          className="chat-online-button fixed bottom-5 right-5 z-50 flex items-center gap-2 rounded-lg bg-gradient-primary px-4 py-3 pl-8 text-sm font-medium text-primary-foreground shadow-glow transition-premium hover:-translate-y-0.5"
         >
+          <span className="chat-online-dot absolute left-3 top-1/2 h-2.5 w-2.5 -translate-y-1/2 rounded-full" />
           <MessageCircle className="h-4 w-4" /> Live chat
         </button>
       )}
 
       {open && (
-        <div className="fixed bottom-5 right-5 z-50 flex h-[560px] w-[360px] max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-2xl border border-border/60 bg-card shadow-2xl animate-in fade-in slide-in-from-bottom-4">
+        <div className="fixed bottom-5 right-5 z-50 flex h-[560px] w-[360px] max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-lg border border-border/60 bg-card shadow-2xl animate-in fade-in slide-in-from-bottom-4">
           <header className="flex items-center justify-between border-b border-border/60 bg-gradient-primary px-4 py-3 text-primary-foreground">
             <div className="flex items-center gap-2">
               {conv && (
@@ -455,7 +456,7 @@ function MessageBubble({ message, mine }: { message: Message; mine: boolean }) {
   return (
     <div className={`flex ${mine ? "justify-end" : "justify-start"}`}>
       <div
-        className={`max-w-[80%] rounded-2xl px-3 py-2 text-sm ${
+        className={`max-w-[80%] rounded-lg px-3 py-2 text-sm ${
           mine
             ? "rounded-br-sm bg-primary text-primary-foreground"
             : "rounded-bl-sm bg-muted text-foreground"
