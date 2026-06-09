@@ -2,15 +2,14 @@ import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useAuth } from "@/hooks/use-auth";
 import { useEffect, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
+import { BrandLoader, BrandLogo } from "@/components/brand-logo";
 import {
-  Zap,
   LayoutDashboard,
   ShoppingBag,
   Plus,
   ShieldCheck,
   LogOut,
   Home,
-  Loader2,
   MessageCircle,
 } from "lucide-react";
 
@@ -29,7 +28,7 @@ export function DashboardShell({ children, admin = false }: { children: ReactNod
   if (loading || !user || (admin && !isAdmin)) {
     return (
       <div className="grid min-h-screen place-items-center bg-background">
-        <Loader2 className="h-6 w-6 animate-spin text-primary" />
+        <BrandLoader className="h-8 w-8" />
       </div>
     );
   }
@@ -48,11 +47,8 @@ export function DashboardShell({ children, admin = false }: { children: ReactNod
   return (
     <div className="flex min-h-screen bg-background">
       <aside className="hidden w-64 flex-col border-r border-border/60 bg-sidebar/80 p-4 md:flex">
-        <Link to="/" className="mb-8 flex items-center gap-2 px-2 font-semibold">
-          <span className="grid h-8 w-8 place-items-center rounded-lg bg-gradient-primary shadow-glow">
-            <Zap className="h-4 w-4 text-primary-foreground" />
-          </span>
-          InstantBlox
+        <Link to="/" className="mb-8 flex items-center gap-2 px-2">
+          <BrandLogo />
         </Link>
         <div className="mb-2 px-2 text-xs uppercase tracking-wider text-muted-foreground">
           {admin ? "Admin" : "Account"}
@@ -93,8 +89,8 @@ export function DashboardShell({ children, admin = false }: { children: ReactNod
 
       <main className="flex-1 overflow-x-hidden">
         <div className="flex items-center justify-between border-b border-border/60 bg-background/70 px-4 py-3 md:hidden">
-          <Link to="/" className="flex items-center gap-2 font-semibold">
-            <Zap className="h-4 w-4 text-primary" /> InstantBlox
+          <Link to="/" className="flex items-center gap-2">
+            <BrandLogo markClassName="h-7 w-7" />
           </Link>
           <Button size="sm" variant="outline" onClick={() => signOut().then(() => nav({ to: "/" }))}>
             <LogOut className="h-4 w-4" />

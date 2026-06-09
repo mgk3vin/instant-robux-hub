@@ -9,7 +9,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import type { Tables } from "@/integrations/supabase/types";
 import { STATUS_COLOR, STATUS_LABEL } from "@/lib/packages";
-import { MessageCircle, Send, CheckCircle2, Trash2, RotateCw, Loader2, Search } from "lucide-react";
+import { BrandLoader } from "@/components/brand-logo";
+import { MessageCircle, Send, CheckCircle2, Trash2, RotateCw, Search } from "lucide-react";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/admin/chats")({ component: AdminChats });
@@ -194,7 +195,7 @@ function AdminChats() {
           <div className="max-h-[calc(100vh-280px)] overflow-y-auto">
             {loading ? (
               <div className="grid place-items-center py-10">
-                <Loader2 className="h-5 w-5 animate-spin text-primary" />
+                <BrandLoader className="h-7 w-7" />
               </div>
             ) : filtered.length === 0 ? (
               <div className="py-10 text-center text-sm text-muted-foreground">

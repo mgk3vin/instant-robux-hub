@@ -21,24 +21,26 @@ export function OrderReviewSection({ order }: { order: Order }) {
 
   useEffect(() => {
     let active = true;
-    setLoading(true);
-    setReviewsReady(true);
-    supabase
-      .from("reviews")
-      .select("*")
-      .eq("order_id", order.id)
-      .maybeSingle()
-      .then(({ data, error }) => {
-        if (!active) return;
+    const loadReview = async () => {
+      setLoading(true);
+      setReviewsReady(true);
+      const { data, error } = await supabase
+        .from("reviews")
+        .select("*")
+        .eq("order_id", order.id)
+        .maybeSingle();
+
+      if (active) {
         if (error && /order_id|schema cache/i.test(error.message)) {
           setReviewsReady(false);
         } else {
           setReview(data ?? null);
         }
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
+        setLoading(false);
+      }
+    };
+
+    void loadReview();
 
     return () => {
       active = false;

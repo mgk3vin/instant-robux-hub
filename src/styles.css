@@ -135,6 +135,12 @@
 
   html {
     color-scheme: dark;
+    scroll-behavior: smooth;
+    scroll-padding-top: 5rem;
+  }
+
+  section[id] {
+    scroll-margin-top: 5rem;
   }
 
   ::selection {
@@ -480,6 +486,105 @@
   .animate-rise-in {
     animation: rise-in 520ms ease both;
   }
+  .brand-loader {
+    filter: drop-shadow(0 0 10px oklch(0.68 0.245 303 / 0.34));
+  }
+  .brand-logo-hex,
+  .brand-loader-hex {
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+  .brand-loader-hex {
+    animation: brand-spin-burst 2.25s linear infinite;
+  }
+  .brand-logo-mark:hover .brand-logo-hex,
+  a:hover .brand-logo-mark .brand-logo-hex,
+  button:hover .brand-logo-mark .brand-logo-hex {
+    animation: brand-spin-burst 1.35s linear 1;
+  }
+  .brand-logo-mark:hover .brand-logo-bolt,
+  a:hover .brand-logo-mark .brand-logo-bolt,
+  button:hover .brand-logo-mark .brand-logo-bolt {
+    animation: brand-logo-bolt-hover 1.35s ease-in-out 1;
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+  .brand-loader-bolt {
+    animation: brand-loader-bolt-pulse 2.25s ease-in-out infinite;
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+  @keyframes brand-spin-burst {
+    0%,
+    16% {
+      filter: blur(0);
+      transform: rotate(0deg);
+    }
+    24% {
+      filter: blur(0);
+      transform: rotate(8deg);
+    }
+    34% {
+      filter: blur(0.12px);
+      transform: rotate(34deg);
+    }
+    45% {
+      filter: blur(0.36px);
+      transform: rotate(92deg);
+    }
+    56% {
+      filter: blur(0.82px);
+      transform: rotate(190deg);
+    }
+    66% {
+      filter: blur(1.2px);
+      transform: rotate(296deg);
+    }
+    75% {
+      filter: blur(0.58px);
+      transform: rotate(346deg);
+    }
+    82% {
+      filter: blur(0.12px);
+      transform: rotate(360deg);
+    }
+    88%,
+    100% {
+      filter: blur(0);
+      transform: rotate(360deg);
+    }
+  }
+  @keyframes brand-loader-bolt-pulse {
+    0%,
+    22%,
+    78%,
+    100% {
+      filter: drop-shadow(0 0 0 oklch(0.68 0.245 303 / 0));
+      opacity: 0.92;
+      transform: scale(1);
+    }
+    42%,
+    56% {
+      filter: drop-shadow(0 0 8px oklch(0.68 0.245 303 / 0.62))
+        drop-shadow(0 0 14px oklch(0.78 0.13 206 / 0.22));
+      opacity: 1;
+      transform: scale(1.04);
+    }
+  }
+  @keyframes brand-logo-bolt-hover {
+    0%,
+    22%,
+    78%,
+    100% {
+      filter: drop-shadow(0 0 0 oklch(0.68 0.245 303 / 0));
+      transform: scale(1);
+    }
+    44%,
+    58% {
+      filter: drop-shadow(0 0 7px oklch(0.68 0.245 303 / 0.48));
+      transform: scale(1.035);
+    }
+  }
   @media (prefers-reduced-motion: reduce) {
     .transition-button,
     .transition-premium,
@@ -487,6 +592,10 @@
     .animate-float,
     .animate-soft-pulse,
     .animate-rise-in,
+    .brand-logo-hex,
+    .brand-logo-bolt,
+    .brand-loader-hex,
+    .brand-loader-bolt,
     .chat-online-button::before,
     .modal-smooth,
     .overlay-smooth,

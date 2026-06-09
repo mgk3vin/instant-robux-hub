@@ -16,6 +16,7 @@ import { Route as RefundRouteImport } from './routes/refund'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as NewOrderRouteImport } from './routes/new-order'
 import { Route as LoginRouteImport } from './routes/login'
+import { Route as LoaderPreviewRouteImport } from './routes/loader-preview'
 import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
 import { Route as ContactRouteImport } from './routes/contact'
 import { Route as IndexRouteImport } from './routes/index'
@@ -58,6 +59,11 @@ const NewOrderRoute = NewOrderRouteImport.update({
 const LoginRoute = LoginRouteImport.update({
   id: '/login',
   path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LoaderPreviewRoute = LoaderPreviewRouteImport.update({
+  id: '/loader-preview',
+  path: '/loader-preview',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ForgotPasswordRoute = ForgotPasswordRouteImport.update({
@@ -105,6 +111,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/contact': typeof ContactRoute
   '/forgot-password': typeof ForgotPasswordRoute
+  '/loader-preview': typeof LoaderPreviewRoute
   '/login': typeof LoginRoute
   '/new-order': typeof NewOrderRoute
   '/privacy': typeof PrivacyRoute
@@ -122,6 +129,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/contact': typeof ContactRoute
   '/forgot-password': typeof ForgotPasswordRoute
+  '/loader-preview': typeof LoaderPreviewRoute
   '/login': typeof LoginRoute
   '/new-order': typeof NewOrderRoute
   '/privacy': typeof PrivacyRoute
@@ -140,6 +148,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/contact': typeof ContactRoute
   '/forgot-password': typeof ForgotPasswordRoute
+  '/loader-preview': typeof LoaderPreviewRoute
   '/login': typeof LoginRoute
   '/new-order': typeof NewOrderRoute
   '/privacy': typeof PrivacyRoute
@@ -159,6 +168,7 @@ export interface FileRouteTypes {
     | '/'
     | '/contact'
     | '/forgot-password'
+    | '/loader-preview'
     | '/login'
     | '/new-order'
     | '/privacy'
@@ -176,6 +186,7 @@ export interface FileRouteTypes {
     | '/'
     | '/contact'
     | '/forgot-password'
+    | '/loader-preview'
     | '/login'
     | '/new-order'
     | '/privacy'
@@ -193,6 +204,7 @@ export interface FileRouteTypes {
     | '/'
     | '/contact'
     | '/forgot-password'
+    | '/loader-preview'
     | '/login'
     | '/new-order'
     | '/privacy'
@@ -211,6 +223,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   ContactRoute: typeof ContactRoute
   ForgotPasswordRoute: typeof ForgotPasswordRoute
+  LoaderPreviewRoute: typeof LoaderPreviewRoute
   LoginRoute: typeof LoginRoute
   NewOrderRoute: typeof NewOrderRoute
   PrivacyRoute: typeof PrivacyRoute
@@ -273,6 +286,13 @@ declare module '@tanstack/react-router' {
       path: '/login'
       fullPath: '/login'
       preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/loader-preview': {
+      id: '/loader-preview'
+      path: '/loader-preview'
+      fullPath: '/loader-preview'
+      preLoaderRoute: typeof LoaderPreviewRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/forgot-password': {
@@ -350,6 +370,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   ContactRoute: ContactRoute,
   ForgotPasswordRoute: ForgotPasswordRoute,
+  LoaderPreviewRoute: LoaderPreviewRoute,
   LoginRoute: LoginRoute,
   NewOrderRoute: NewOrderRoute,
   PrivacyRoute: PrivacyRoute,

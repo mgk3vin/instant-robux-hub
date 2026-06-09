@@ -55,7 +55,7 @@ function DashboardHome() {
           <p className="text-sm text-muted-foreground">{user?.email}</p>
         </div>
         <Button asChild className="bg-gradient-primary text-primary-foreground">
-          <Link to="/new-order">
+          <Link to="/new-order" search={{ pkg: undefined }}>
             <Plus className="mr-1.5 h-4 w-4" /> New order
           </Link>
         </Button>
@@ -95,7 +95,9 @@ function DashboardHome() {
               Start a new order and this panel will track the latest activity.
             </p>
             <Button className="mt-4 bg-gradient-primary text-primary-foreground" asChild>
-              <Link to="/new-order">Create your first order</Link>
+              <Link to="/new-order" search={{ pkg: undefined }}>
+                Create your first order
+              </Link>
             </Button>
           </div>
         ) : (

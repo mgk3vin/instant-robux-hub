@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { Zap } from "lucide-react";
+import { BrandLogo } from "@/components/brand-logo";
 
 export function SiteFooter() {
   return (
@@ -7,11 +7,8 @@ export function SiteFooter() {
       <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
         <div className="grid gap-8 md:grid-cols-4">
           <div>
-            <Link to="/" className="flex items-center gap-2 font-semibold">
-              <span className="grid h-8 w-8 place-items-center rounded-lg bg-gradient-primary shadow-glow">
-                <Zap className="h-4 w-4 text-primary-foreground" />
-              </span>
-              <span>InstantBlox</span>
+            <Link to="/" className="flex items-center gap-2">
+              <BrandLogo />
             </Link>
             <p className="mt-3 text-sm text-muted-foreground">
               Secure gamepass-based Robux delivery, powered by manual verification.
@@ -21,12 +18,16 @@ export function SiteFooter() {
             <h4 className="text-sm font-medium">Product</h4>
             <ul className="mt-3 space-y-2 text-sm text-muted-foreground">
               <li>
-                <Link to="/" hash="packages" className="hover:text-foreground">
+                <a href="/#packages" className="hover:text-foreground">
                   Packages
-                </Link>
+                </a>
               </li>
               <li>
-                <Link to="/new-order" className="hover:text-foreground">
+                <Link
+                  to="/new-order"
+                  search={{ pkg: undefined }}
+                  className="hover:text-foreground"
+                >
                   Create order
                 </Link>
               </li>
@@ -66,9 +67,9 @@ export function SiteFooter() {
                 </Link>
               </li>
               <li>
-                <Link to="/" hash="faq" className="hover:text-foreground">
+                <a href="/#faq" className="hover:text-foreground">
                   FAQ
-                </Link>
+                </a>
               </li>
             </ul>
           </div>

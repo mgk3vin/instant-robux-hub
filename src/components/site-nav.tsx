@@ -1,7 +1,8 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useAuth } from "@/hooks/use-auth";
 import { Button } from "@/components/ui/button";
-import { Zap, LogOut, LayoutDashboard, ShieldCheck, Activity } from "lucide-react";
+import { BrandLogo } from "@/components/brand-logo";
+import { LogOut, LayoutDashboard, ShieldCheck } from "lucide-react";
 
 export function SiteNav() {
   const { user, isAdmin, signOut } = useAuth();
@@ -10,26 +11,20 @@ export function SiteNav() {
   return (
     <header className="sticky top-0 z-40 border-b border-border/60 bg-background/78 backdrop-blur-xl">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
-        <Link to="/" className="flex items-center gap-2 font-semibold">
-          <span className="grid h-8 w-8 place-items-center rounded-lg bg-gradient-primary shadow-glow">
-            <Zap className="h-4 w-4 text-primary-foreground" />
-          </span>
-          <span className="text-lg tracking-tight">InstantBlox</span>
-          <span className="hidden items-center gap-1 rounded-md border border-cyan-400/25 bg-cyan-400/10 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider text-cyan-200 sm:inline-flex">
-            <Activity className="h-3 w-3" /> Live
-          </span>
+        <Link to="/" className="flex items-center gap-2">
+          <BrandLogo textClassName="text-lg tracking-tight" />
         </Link>
 
         <nav className="hidden items-center gap-7 text-sm text-muted-foreground md:flex">
-          <Link to="/" hash="packages" className="hover:text-foreground transition-colors">
+          <a href="/#packages" className="hover:text-foreground transition-colors">
             Packages
-          </Link>
-          <Link to="/" hash="how-it-works" className="hover:text-foreground transition-colors">
+          </a>
+          <a href="/#how-it-works" className="hover:text-foreground transition-colors">
             How it works
-          </Link>
-          <Link to="/" hash="faq" className="hover:text-foreground transition-colors">
+          </a>
+          <a href="/#faq" className="hover:text-foreground transition-colors">
             FAQ
-          </Link>
+          </a>
           <Link to="/contact" className="hover:text-foreground transition-colors">
             Contact
           </Link>
@@ -64,7 +59,9 @@ export function SiteNav() {
                 className="bg-gradient-primary text-primary-foreground hover:opacity-90 shadow-glow"
                 asChild
               >
-                <Link to="/new-order">Create Order</Link>
+                <Link to="/new-order" search={{ pkg: undefined }}>
+                  Create Order
+                </Link>
               </Button>
             </>
           )}

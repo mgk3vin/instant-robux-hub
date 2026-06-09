@@ -1,15 +1,30 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { z } from "zod";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
+import { Checkbox } from "@/components/ui/checkbox";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 import { SiteNav } from "@/components/site-nav";
 import { SiteFooter } from "@/components/site-footer";
 import { PaymentProofViewer } from "@/components/payment-proof-viewer";
-import { PACKAGES } from "@/lib/packages";
+import { BrandLoader } from "@/components/brand-logo";
+import {
+  PACKAGES,
+  formatPackagePrice,
+  getPackageBasePrice,
+  getPackageDiscount,
+} from "@/lib/packages";
 import { useAuth } from "@/hooks/use-auth";
 import { supabase } from "@/integrations/supabase/client";
 import { lookupRobloxUser, validateRobloxStatus } from "@/lib/roblox.functions";
@@ -34,7 +49,6 @@ import {
   Sparkles,
   FileCheck2,
   UserCheck,
-  Loader2,
 } from "lucide-react";
 
 export const Route = createFileRoute("/new-order")({
@@ -104,7 +118,7 @@ function NewOrder() {
   const nav = useNavigate();
 
   const [step, setStep] = useState(1);
-  const [packageId, setPackageId] = useState<string>(pkg ?? "p800");
+  const [packageId, setPackageId] = useState<string>(pkg ?? "p1000");
   const [paymentMethod, setPaymentMethod] = useState<"crypto" | "paypal" | "card">("crypto");
   const [transactionId, setTransactionId] = useState("");
   const [proofUrl, setProofUrl] = useState<string | null>(null);
@@ -135,6 +149,7 @@ function NewOrder() {
   const [submitting, setSubmitting] = useState(false);
   const [createdId, setCreatedId] = useState<string | null>(null);
   const [reorderLoaded, setReorderLoaded] = useState(false);
+  const [legalAccepted, setLegalAccepted] = useState(false);
 
   const fileRef = useRef<HTMLInputElement>(null);
   const lookupFn = useServerFn(lookupRobloxUser);
@@ -331,6 +346,9 @@ function NewOrder() {
     if (!isExperienceReady) {
       return toast.error("Your experience must be Minimal and Public before submitting.");
     }
+    if (!legalAccepted) {
+      return toast.error("Confirm that you are 18 or older and accept the legal terms.");
+    }
     setSubmitting(true);
     const { data, error } = await supabase
       .from("orders")
@@ -396,29 +414,56 @@ function NewOrder() {
                   Select the amount that fits your needs. All prices in USD.
                 </p>
                 <div className="mt-5 grid gap-3 sm:grid-cols-2">
-                  {PACKAGES.map((p) => (
-                    <button
-                      key={p.id}
-                      onClick={() => setPackageId(p.id)}
-                      className={`relative rounded-lg border p-5 text-left transition-premium ${packageId === p.id ? "border-primary bg-primary/5 shadow-glow" : "border-border/60 hover:border-primary/40 hover:-translate-y-0.5"}`}
-                    >
-                      {p.popular && (
-                        <Badge className="absolute right-3 top-3 bg-gradient-primary text-primary-foreground">
-                          Most Popular
-                        </Badge>
-                      )}
-                      <div className="text-xs uppercase tracking-wider text-muted-foreground">
-                        {p.name}
-                      </div>
-                      <div className="mt-1 text-2xl font-bold text-gradient">
-                        {p.robux.toLocaleString("en-US")} Robux
-                      </div>
-                      <div className="mt-1 text-lg font-semibold">${p.price}</div>
-                      <div className="mt-2 text-xs text-muted-foreground">
-                        Estimated delivery: {p.delivery}
-                      </div>
-                    </button>
-                  ))}
+                  {PACKAGES.map((p) => {
+                    const discount = getPackageDiscount(p);
+
+                    return (
+                      <button
+                        key={p.id}
+                        onClick={() => setPackageId(p.id)}
+                        className={`relative rounded-lg border p-5 text-left transition-premium ${
+                          packageId === p.id
+                            ? "border-primary bg-primary/5 shadow-glow"
+                            : "border-border/60 hover:border-primary/40 hover:-translate-y-0.5"
+                        } ${discount ? "shadow-violet-soft" : ""}`}
+                      >
+                        {p.popular && (
+                          <Badge className="absolute right-3 top-3 bg-gradient-primary text-primary-foreground">
+                            Most Popular
+                          </Badge>
+                        )}
+                        {discount > 0 && (
+                          <div className="absolute right-3 top-3 rounded-md border border-cyan-300/45 bg-cyan-300/12 px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-cyan-100 shadow-[0_0_20px_oklch(0.78_0.13_206/0.22)]">
+                            Save {discount}% - more value
+                          </div>
+                        )}
+                        <div className="text-xs uppercase tracking-wider text-muted-foreground">
+                          {p.name}
+                        </div>
+                        <div className="mt-1 text-2xl font-bold text-gradient">
+                          {p.robux.toLocaleString("en-US")} Robux
+                        </div>
+                        <div className="mt-1 flex items-baseline gap-2">
+                          <span className="text-lg font-semibold">
+                            ${formatPackagePrice(p.price)}
+                          </span>
+                          {discount > 0 && (
+                            <span className="text-xs text-muted-foreground line-through">
+                              ${formatPackagePrice(getPackageBasePrice(p))}
+                            </span>
+                          )}
+                        </div>
+                        {discount > 0 && (
+                          <div className="mt-2 text-xs font-medium text-cyan-100">
+                            Better rate per Robux
+                          </div>
+                        )}
+                        <div className="mt-2 text-xs text-muted-foreground">
+                          Estimated delivery: {p.delivery}
+                        </div>
+                      </button>
+                    );
+                  })}
                 </div>
                 <div className="mt-6 flex justify-end">
                   <Button
@@ -458,7 +503,9 @@ function NewOrder() {
                       <h3 className="font-semibold">{selectedPay.label} instructions</h3>
                       <p className="text-xs text-muted-foreground mt-0.5">
                         Send exactly{" "}
-                        <span className="text-foreground font-semibold">${selectedPkg.price}</span>{" "}
+                        <span className="text-foreground font-semibold">
+                          ${formatPackagePrice(selectedPkg.price)}
+                        </span>{" "}
                         for {selectedPkg.robux.toLocaleString("en-US")} Robux
                       </p>
                     </div>
@@ -584,7 +631,7 @@ function NewOrder() {
                       >
                         {lookingUp ? (
                           <>
-                            <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> Searching...
+                            <BrandLoader className="mr-1.5 h-4 w-4" /> Searching...
                           </>
                         ) : (
                           "Verify"
@@ -747,7 +794,7 @@ function NewOrder() {
                   >
                     {validatingKey ? (
                       <>
-                        <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> Validating...
+                        <BrandLoader className="mr-1.5 h-4 w-4" /> Validating...
                       </>
                     ) : (
                       <>
@@ -863,9 +910,36 @@ function NewOrder() {
                       label="Package"
                       value={`${selectedPkg.robux.toLocaleString("en-US")} Robux (${selectedPkg.name})`}
                     />
-                    <Row label="Price" value={`$${selectedPkg.price}`} />
+                    <Row label="Price" value={`$${formatPackagePrice(selectedPkg.price)}`} />
                     <Row label="Payment method" value={selectedPay.label} />
                     <Row label="Transaction ID" value={transactionId || "-"} mono />
+                  </div>
+                  <div className="mt-4 flex items-start gap-3 rounded-lg border border-border/60 bg-background/45 p-4 text-sm">
+                    <Checkbox
+                      id="legal-confirm"
+                      checked={legalAccepted}
+                      onCheckedChange={(checked) => setLegalAccepted(checked === true)}
+                      className="mt-0.5"
+                    />
+                    <span className="leading-6 text-muted-foreground">
+                      <Label htmlFor="legal-confirm" className="inline cursor-pointer leading-6">
+                        I confirm that I am 18 or older and accept the{" "}
+                      </Label>
+                      <LegalDialogLink title="Terms of Service">
+                        <LegalTermsContent />
+                      </LegalDialogLink>
+                      ,{" "}
+                      <LegalDialogLink title="Refund Policy">
+                        <LegalRefundContent />
+                      </LegalDialogLink>
+                      , and{" "}
+                      <LegalDialogLink title="Privacy Policy">
+                        <LegalPrivacyContent />
+                      </LegalDialogLink>
+                      <Label htmlFor="legal-confirm" className="inline cursor-pointer leading-6">
+                        .
+                      </Label>
+                    </span>
                   </div>
                 </Card>
 
@@ -875,12 +949,12 @@ function NewOrder() {
                   </Button>
                   <Button
                     onClick={submit}
-                    disabled={!isExperienceReady || submitting}
+                    disabled={!isExperienceReady || submitting || !legalAccepted}
                     className="bg-gradient-primary text-primary-foreground"
                   >
                     {submitting ? (
                       <>
-                        <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> Sending...
+                        <BrandLoader className="mr-1.5 h-4 w-4" /> Sending...
                       </>
                     ) : (
                       "Submit ticket"
@@ -903,6 +977,142 @@ function Row({ label, value, mono }: { label: string; value: string; mono?: bool
       <span className="text-muted-foreground">{label}</span>
       <span className={mono ? "font-mono text-xs" : "font-medium"}>{value}</span>
     </div>
+  );
+}
+
+function LegalDialogLink({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <Dialog>
+      <DialogTrigger asChild>
+        <button
+          type="button"
+          className="font-medium text-cyan-200 underline-offset-4 hover:text-cyan-100 hover:underline"
+        >
+          {title}
+        </button>
+      </DialogTrigger>
+      <DialogContent className="max-h-[82vh] max-w-2xl overflow-hidden">
+        <DialogHeader>
+          <DialogTitle>{title}</DialogTitle>
+          <DialogDescription>Review this policy without leaving your order.</DialogDescription>
+        </DialogHeader>
+        <div className="max-h-[58vh] overflow-y-auto pr-2 text-sm leading-6 text-muted-foreground">
+          <div className="space-y-4 [&_h3]:text-base [&_h3]:font-semibold [&_h3]:text-foreground [&_li]:ml-5 [&_li]:list-disc">
+            {children}
+          </div>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function LegalTermsContent() {
+  return (
+    <>
+      <p>Last updated: May 17, 2026</p>
+      <p>
+        These Terms of Service govern your access to and use of InstantBlox, including our website,
+        account dashboard, order system, payment verification, support tools, and digital
+        fulfillment services. By creating an account, placing an order, or using the service, you
+        agree to these terms.
+      </p>
+      <h3>Service description</h3>
+      <p>
+        InstantBlox provides a digital order and fulfillment service for Roblox-related purchases.
+        Fulfillment is performed manually or semi-manually through Roblox's official systems, such
+        as gamepass-based delivery, after payment and order information have been verified.
+      </p>
+      <h3>No Roblox affiliation</h3>
+      <p>
+        InstantBlox is an independent third-party service. We are not affiliated with, endorsed by,
+        sponsored by, operated by, or officially connected with Roblox Corporation.
+      </p>
+      <h3>Eligibility and accounts</h3>
+      <p>
+        You must be legally able to enter into a binding agreement in your location. You are
+        responsible for keeping your account login secure and for all activity under your account.
+      </p>
+      <h3>Customer responsibilities</h3>
+      <ul>
+        <li>Provide a correct Roblox username and required order details.</li>
+        <li>Provide valid payment information and accurate transaction references.</li>
+        <li>Only submit API keys or access credentials that you are authorized to use.</li>
+        <li>Do not submit fraudulent orders, impersonate others, or abuse support.</li>
+      </ul>
+      <h3>Payments, verification, and cancellations</h3>
+      <p>
+        Orders may require payment proof, a transaction ID, or additional verification before
+        fulfillment begins. We may delay, cancel, or refuse an order if payment cannot be verified,
+        information is incomplete, or fulfillment would violate platform rules or applicable law.
+      </p>
+      <h3>Refunds and chargebacks</h3>
+      <p>
+        Completed digital deliveries are generally final and non-refundable. Refund eligibility is
+        described in the Refund Policy. Payment abuse may result in account restrictions,
+        cancellation of pending orders, or refusal of future service.
+      </p>
+      <h3>Third-party platforms</h3>
+      <p>
+        Fulfillment depends on third-party platforms including Roblox and payment providers. We are
+        not responsible for third-party outages, policy changes, account restrictions, delays, or
+        issues outside our reasonable control.
+      </p>
+    </>
+  );
+}
+
+function LegalRefundContent() {
+  return (
+    <>
+      <h3>Digital goods policy</h3>
+      <p>Robux deliveries are final once the gamepass has been purchased on Roblox.</p>
+      <h3>Eligible refunds</h3>
+      <ul>
+        <li>You paid but the order was cancelled by us before delivery.</li>
+        <li>An incorrect package was delivered due to our error.</li>
+      </ul>
+      <h3>Chargeback abuse</h3>
+      <p>Initiating a chargeback after delivery may result in a permanent ban from InstantBlox.</p>
+    </>
+  );
+}
+
+function LegalPrivacyContent() {
+  return (
+    <>
+      <p>Last updated: May 17, 2026</p>
+      <p>
+        This Privacy Policy explains how InstantBlox collects, uses, stores, and shares personal
+        information when you use our website, account dashboard, order system, payment verification,
+        support features, and digital fulfillment services.
+      </p>
+      <h3>Information we collect</h3>
+      <ul>
+        <li>Account information such as email address, user ID, and authentication data.</li>
+        <li>Order information such as package selection, Roblox username, status, and notes.</li>
+        <li>Payment verification information such as method, transaction references, and proof.</li>
+        <li>Technical and security information used for reliability and fraud prevention.</li>
+      </ul>
+      <h3>How we use information</h3>
+      <ul>
+        <li>Create and secure your account.</li>
+        <li>Process, verify, fulfill, cancel, and support orders.</li>
+        <li>Confirm payment status and investigate fraud, abuse, or chargebacks.</li>
+        <li>Maintain service reliability and comply with legal obligations.</li>
+      </ul>
+      <h3>API keys and sensitive credentials</h3>
+      <p>
+        If an order requires a Roblox API key or similar credential, we use it only to verify and
+        fulfill that order. Do not submit Roblox passwords, recovery codes, or unrelated
+        credentials.
+      </p>
+      <h3>Sharing and retention</h3>
+      <p>
+        We may share information with trusted service providers needed to operate InstantBlox. We
+        retain information only as long as reasonably necessary for fulfillment, account management,
+        support, fraud prevention, dispute handling, accounting, and legal compliance.
+      </p>
+    </>
   );
 }
 
@@ -970,7 +1180,7 @@ function ConfirmationCard({
       <div className="mx-auto mt-6 grid max-w-md gap-2 text-left text-sm">
         <Row label="Roblox account" value={`@${username}`} />
         <Row label="Package" value={`${pkg.robux.toLocaleString("en-US")} Robux (${pkg.name})`} />
-        <Row label="Price" value={`$${pkg.price}`} />
+        <Row label="Price" value={`$${formatPackagePrice(pkg.price)}`} />
         <Row label="Payment" value={method} />
       </div>
 

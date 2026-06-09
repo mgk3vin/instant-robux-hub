@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { SiteNav } from "@/components/site-nav";
 import { SiteFooter } from "@/components/site-footer";
 import { Button } from "@/components/ui/button";
@@ -14,27 +14,21 @@ import { Badge } from "@/components/ui/badge";
 import {
   ShieldCheck,
   Zap,
-  Users,
   Star,
   CheckCircle2,
   ArrowRight,
   Sparkles,
-  Clock,
+  Coins,
   HeadphonesIcon,
   Lock,
-  Activity,
-  ArrowUpRight,
-  Check,
-  ChevronDown,
-  CreditCard,
-  MessageCircle,
-  MoreHorizontal,
-  PackageCheck,
-  Search,
-  Send,
-  WalletCards,
+  Gamepad2,
 } from "lucide-react";
-import { PACKAGES } from "@/lib/packages";
+import {
+  PACKAGES,
+  formatPackagePrice,
+  getPackageBasePrice,
+  getPackageDiscount,
+} from "@/lib/packages";
 import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/")({
@@ -70,14 +64,14 @@ function Landing() {
         <div className="mx-auto grid max-w-7xl items-center gap-10 px-4 py-16 sm:px-6 lg:grid-cols-[0.9fr_1.1fr] lg:px-8 lg:py-20">
           <div className="animate-rise-in">
             <Badge variant="outline" className="mb-5 border-primary/30 bg-primary/8 text-primary">
-              <Sparkles className="mr-1 h-3 w-3" /> Premium digital order desk
+              <Sparkles className="mr-1 h-3 w-3" /> Fast Robux packages
             </Badge>
             <h1 className="max-w-2xl text-balance text-4xl font-semibold tracking-tight sm:text-5xl lg:text-6xl">
-              InstantBlox secure service platform
+              Buy Robux through a guided gamepass order
             </h1>
             <p className="mt-5 max-w-xl text-base leading-7 text-muted-foreground">
-              A refined order experience for fast Robux fulfillment, manual verification, payment
-              review, and live support inside one midnight-purple control center.
+              Choose a package, confirm your Roblox account, then follow the exact steps for a safe
+              gamepass-based delivery. No Roblox password required.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               <Button
@@ -85,18 +79,16 @@ function Landing() {
                 className="bg-gradient-primary text-primary-foreground hover:opacity-90 shadow-glow"
                 asChild
               >
-                <Link to="/new-order">
+                <Link to="/new-order" search={{ pkg: undefined }}>
                   Create Order <ArrowRight className="ml-2 h-4 w-4" />
                 </Link>
               </Button>
               <Button size="lg" variant="outline" asChild>
-                <Link to="/" hash="packages">
-                  View Packages
-                </Link>
+                <a href="#packages">View Packages</a>
               </Button>
             </div>
             <div className="mt-8 grid max-w-xl gap-3 text-sm text-muted-foreground sm:grid-cols-3">
-              {["Encrypted handling", "Manual review", "Live order telemetry"].map((item) => (
+              {["No password needed", "Gamepass method", "Manual verification"].map((item) => (
                 <span key={item} className="flex items-center gap-2">
                   <span className="h-1.5 w-1.5 rounded-full bg-cyan-300 shadow-[0_0_12px_oklch(0.78_0.13_206)]" />
                   {item}
@@ -105,19 +97,9 @@ function Landing() {
             </div>
           </div>
 
-          <div className="relative animate-rise-in [animation-delay:120ms]">
-            <PlatformPreview />
+          <div className="relative mx-auto w-full max-w-md animate-rise-in [animation-delay:120ms] lg:mx-0 lg:justify-self-end">
+            <ValueCalculator />
           </div>
-        </div>
-      </section>
-
-      {/* PLATFORM SURFACE */}
-      <section className="border-y border-border/60 bg-card/20 py-10">
-        <div className="mx-auto grid max-w-7xl gap-4 px-4 sm:px-6 lg:grid-cols-4 lg:px-8">
-          <Metric label="Fulfillment queue" value="184" trend="+12%" />
-          <Metric label="Payment review" value="2.4 min" trend="live" cyan />
-          <Metric label="Success rate" value="99.1%" trend="+0.8%" />
-          <Metric label="Support SLA" value="1.8 min" trend="online" cyan />
         </div>
       </section>
 
@@ -129,41 +111,9 @@ function Landing() {
             Structured pricing with immediate ticket creation and verification routing.
           </p>
         </div>
-        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {PACKAGES.map((p) => (
-            <Card
-              key={p.id}
-              className={`group surface-line relative overflow-hidden border-border/60 bg-gradient-card p-6 transition-premium hover:-translate-y-1 hover:border-primary/45 hover:shadow-glow ${p.popular ? "ring-1 ring-primary/40" : ""}`}
-            >
-              {p.popular && (
-                <Badge className="absolute right-4 top-4 border-primary/30 bg-primary/15 text-primary">
-                  Most Popular
-                </Badge>
-              )}
-              <div className="text-sm uppercase tracking-wider text-muted-foreground">{p.name}</div>
-              <div className="mt-2 flex items-baseline gap-2">
-                <span className="text-4xl font-bold text-gradient">
-                  {p.robux.toLocaleString("en-US")}
-                </span>
-                <span className="text-sm text-muted-foreground">Robux</span>
-              </div>
-              <div className="mt-1 text-2xl font-semibold">${p.price}</div>
-              <div className="mt-4 flex items-center gap-1.5 text-sm text-muted-foreground">
-                <Clock className="h-4 w-4 text-primary" /> {p.delivery}
-              </div>
-              <div className="mt-4 rounded-md border border-border/60 bg-background/45 px-3 py-2 text-xs text-muted-foreground">
-                <span className="text-cyan-200">Status:</span> Queue priority:{" "}
-                {p.popular ? "Accelerated" : "Standard"}
-              </div>
-              <Button
-                className="mt-6 w-full bg-gradient-primary text-primary-foreground hover:opacity-90"
-                asChild
-              >
-                <Link to="/new-order" search={{ pkg: p.id }}>
-                  Order now
-                </Link>
-              </Button>
-            </Card>
+            <PackageCard key={p.id} pkg={p} />
           ))}
         </div>
       </section>
@@ -180,23 +130,23 @@ function Landing() {
             {[
               {
                 icon: ShieldCheck,
-                title: "Secure Delivery",
-                desc: "End-to-end encrypted handling of every order.",
+                title: "No password",
+                desc: "You never share your Roblox login with InstantBlox.",
               },
               {
-                icon: HeadphonesIcon,
-                title: "Fast Support",
-                desc: "Real humans on standby, average reply in minutes.",
+                icon: Gamepad2,
+                title: "Gamepass method",
+                desc: "Delivery uses the Roblox gamepass flow shown during checkout.",
               },
               {
                 icon: Lock,
-                title: "Manual Verification",
-                desc: "Each order is checked by a person before fulfilment.",
+                title: "Manual check",
+                desc: "Payment proof and account details are reviewed before fulfillment.",
               },
               {
-                icon: Users,
-                title: "Trusted by Thousands",
-                desc: "12,000+ orders delivered with a 4.9 star rating.",
+                icon: HeadphonesIcon,
+                title: "Support context",
+                desc: "Your order details stay attached when you contact support.",
               },
             ].map((f) => (
               <Card
@@ -214,66 +164,29 @@ function Landing() {
         </div>
       </section>
 
-      {/* STATS */}
-      <section className="mx-auto w-full max-w-7xl px-4 py-20 sm:px-6 lg:px-8">
-        <div className="surface-line grid gap-6 rounded-lg border border-border/60 bg-gradient-card p-8 shadow-card-soft sm:grid-cols-2 lg:grid-cols-4">
-          {[
-            { v: "12,000+", l: "Orders delivered" },
-            { v: "4.9/5", l: "Customer rating" },
-            { v: "5 min", l: "Average delivery" },
-            { v: "2,500+", l: "Returning customers" },
-          ].map((s) => (
-            <div key={s.l} className="text-center">
-              <div className="text-4xl font-bold text-gradient">{s.v}</div>
-              <div className="mt-1 text-sm text-muted-foreground">{s.l}</div>
-            </div>
-          ))}
-        </div>
-      </section>
-
       {/* REVIEWS */}
-      <section className="mx-auto w-full max-w-7xl px-4 py-20 sm:px-6 lg:px-8">
-        <div className="mb-12 text-center">
-          <h2 className="text-3xl font-semibold tracking-tight sm:text-4xl">
-            Verified customer signals
-          </h2>
-        </div>
-        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-          {(reviews.length
-            ? reviews
-            : [
-                {
-                  id: "sample-1",
-                  username: "Avery",
-                  rating: 5,
-                  review_text: "Clean order flow, fast response, and clear status updates.",
-                },
-                {
-                  id: "sample-2",
-                  username: "Mika",
-                  rating: 5,
-                  review_text: "The dashboard made the whole process feel secure and professional.",
-                },
-                {
-                  id: "sample-3",
-                  username: "Theo",
-                  rating: 5,
-                  review_text: "Support linked my order instantly and kept me updated.",
-                },
-              ]
-          ).map((r) => (
-            <Card key={r.id} className="border-border/60 bg-gradient-card p-6 shadow-card-soft">
-              <div className="flex items-center gap-1 text-amber-300">
-                {Array.from({ length: r.rating }).map((_, i) => (
-                  <Star key={i} className="h-4 w-4 fill-current" />
-                ))}
-              </div>
-              <p className="mt-3 text-sm text-foreground/90">"{r.review_text}"</p>
-              <div className="mt-4 text-sm font-medium text-muted-foreground">- {r.username}</div>
-            </Card>
-          ))}
-        </div>
-      </section>
+      {reviews.length > 0 && (
+        <section className="mx-auto w-full max-w-7xl px-4 py-20 sm:px-6 lg:px-8">
+          <div className="mb-12 text-center">
+            <h2 className="text-3xl font-semibold tracking-tight sm:text-4xl">
+              Verified customer reviews
+            </h2>
+          </div>
+          <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+            {reviews.map((r) => (
+              <Card key={r.id} className="border-border/60 bg-gradient-card p-6 shadow-card-soft">
+                <div className="flex items-center gap-1 text-amber-300">
+                  {Array.from({ length: r.rating }).map((_, i) => (
+                    <Star key={i} className="h-4 w-4 fill-current" />
+                  ))}
+                </div>
+                <p className="mt-3 text-sm text-foreground/90">"{r.review_text}"</p>
+                <div className="mt-4 text-sm font-medium text-muted-foreground">- {r.username}</div>
+              </Card>
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* FAQ */}
       <section id="faq" className="border-t border-border/60 bg-card/30 py-20">
@@ -325,7 +238,7 @@ function Landing() {
             className="mt-6 bg-gradient-primary text-primary-foreground hover:opacity-90"
             asChild
           >
-            <Link to="/new-order">
+            <Link to="/new-order" search={{ pkg: undefined }}>
               Create Order <ArrowRight className="ml-2 h-4 w-4" />
             </Link>
           </Button>
@@ -337,200 +250,228 @@ function Landing() {
   );
 }
 
-function PlatformPreview() {
+const ROBLOX_REFERENCE_PRICE_PER_1000 = 10;
+
+function ValueCalculator() {
+  const [selectedPackageId, setSelectedPackageId] = useState(PACKAGES[PACKAGES.length - 1].id);
+  const selectedPackage =
+    PACKAGES.find((pkg) => pkg.id === selectedPackageId) ?? PACKAGES[PACKAGES.length - 1];
+  const robloxReferencePrice = (selectedPackage.robux / 1000) * ROBLOX_REFERENCE_PRICE_PER_1000;
+  const savings = Math.max(0, robloxReferencePrice - selectedPackage.price);
+  const cheaperPercent = Math.round((savings / robloxReferencePrice) * 100);
+  const selectedRobuxPerDollar = Math.round(selectedPackage.robux / selectedPackage.price);
+  const rateAdvantage = Math.max(0, selectedRobuxPerDollar - 100);
+  const isBestValue = selectedPackage.robux === Math.max(...PACKAGES.map((pkg) => pkg.robux));
+
   return (
-    <Card className="surface-line overflow-hidden border-border/60 bg-gradient-card p-0 shadow-card-soft">
-      <div className="flex items-center justify-between border-b border-border/60 bg-background/45 px-4 py-3">
-        <div className="flex items-center gap-2">
-          <span className="h-2 w-2 rounded-full bg-cyan-300 animate-soft-pulse" />
-          <span className="text-sm font-medium">Operations Console</span>
-        </div>
-        <div className="flex items-center gap-1">
-          {[Search, MoreHorizontal].map((Icon, i) => (
-            <button
-              key={i}
-              className="grid h-8 w-8 place-items-center rounded-md border border-border/60 bg-background/50 text-muted-foreground transition-premium hover:border-primary/50 hover:text-foreground"
-            >
-              <Icon className="h-4 w-4" />
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <div className="grid gap-4 p-4 lg:grid-cols-[1fr_0.85fr]">
-        <div className="space-y-4">
-          <div className="rounded-lg border border-border/60 bg-background/45 p-4">
-            <div className="flex items-center justify-between gap-3">
-              <div>
-                <div className="text-xs uppercase tracking-wider text-muted-foreground">
-                  Active order
-                </div>
-                <div className="mt-1 font-semibold">Elite package - 4,500 Robux</div>
-              </div>
-              <Badge className="border-cyan-400/30 bg-cyan-400/10 text-cyan-200">
-                <Activity className="mr-1 h-3 w-3" /> Processing
-              </Badge>
-            </div>
-            <div className="mt-4 grid gap-3 sm:grid-cols-3">
-              {[
-                ["Payment", "Verified"],
-                ["Queue", "#08"],
-                ["ETA", "12 min"],
-              ].map(([label, value]) => (
-                <div key={label} className="rounded-md border border-border/60 bg-card/70 p-3">
-                  <div className="text-[11px] uppercase tracking-wider text-muted-foreground">
-                    {label}
-                  </div>
-                  <div className="mt-1 text-sm font-semibold">{value}</div>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div className="rounded-lg border border-border/60 bg-background/45 p-4">
-              <div className="mb-3 flex items-center justify-between">
-                <div className="text-sm font-medium">Checkout fields</div>
-                <WalletCards className="h-4 w-4 text-primary" />
-              </div>
-              <div className="space-y-2">
-                <div className="rounded-md border border-input bg-background/70 px-3 py-2 text-sm text-muted-foreground">
-                  @RobloxUsername
-                </div>
-                <div className="flex items-center justify-between rounded-md border border-input bg-background/70 px-3 py-2 text-sm">
-                  <span className="text-muted-foreground">Payment method</span>
-                  <span className="flex items-center gap-1 text-foreground">
-                    Card <ChevronDown className="h-3.5 w-3.5" />
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            <div className="rounded-lg border border-border/60 bg-background/45 p-4">
-              <div className="mb-3 flex items-center justify-between">
-                <div className="text-sm font-medium">Admin metrics</div>
-                <ArrowUpRight className="h-4 w-4 text-cyan-200" />
-              </div>
-              <div className="grid grid-cols-2 gap-2">
-                <MetricMini label="Revenue" value="$8.4k" />
-                <MetricMini label="Open" value="21" />
-                <MetricMini label="Paid" value="96%" />
-                <MetricMini label="SLA" value="1.8m" />
-              </div>
-            </div>
-          </div>
-
-          <div className="overflow-hidden rounded-lg border border-border/60 bg-background/45">
-            <div className="grid grid-cols-[1fr_1fr_auto] items-center gap-3 px-4 py-3 text-sm transition-premium hover:bg-primary/5">
-              <div>
-                <div className="font-mono text-xs text-primary">#IB-9024</div>
-                <div className="text-xs text-muted-foreground">NovaBlade</div>
-              </div>
-              <div className="text-muted-foreground">Plus package</div>
-              <Badge
-                variant="outline"
-                className="border-emerald-400/30 bg-emerald-400/10 text-emerald-300"
-              >
-                Delivered
-              </Badge>
-            </div>
-          </div>
-        </div>
-
-        <div className="space-y-4">
-          <div className="rounded-lg border border-border/60 bg-background/45 p-4">
-            <div className="mb-3 flex items-center justify-between">
-              <div className="text-sm font-medium">Review signal</div>
-              <div className="flex text-amber-300">
-                {Array.from({ length: 5 }).map((_, i) => (
-                  <Star key={i} className="h-3.5 w-3.5 fill-current" />
-                ))}
-              </div>
-            </div>
-            <p className="text-sm text-muted-foreground">
-              "Clean dashboard, quick verification, and support already had my order context."
-            </p>
-          </div>
-
-          <div className="rounded-lg border border-border/60 bg-background/45 p-4">
-            <div className="mb-3 flex items-center gap-2 text-sm font-medium">
-              <MessageCircle className="h-4 w-4 text-primary" /> Live chat
-            </div>
-            <div className="space-y-2">
-              <div className="max-w-[86%] rounded-lg rounded-bl-sm border border-border/60 bg-card/70 px-3 py-2 text-xs text-muted-foreground">
-                Payment received. Your order is now in verification.
-              </div>
-              <div className="ml-auto max-w-[82%] rounded-lg rounded-br-sm bg-primary px-3 py-2 text-xs text-primary-foreground shadow-glow">
-                Great, can you keep me posted?
-              </div>
-              <div className="flex items-center gap-2 rounded-md border border-input bg-background/70 px-3 py-2">
-                <span className="flex-1 text-xs text-muted-foreground">Type a message...</span>
-                <Send className="h-3.5 w-3.5 text-primary" />
-              </div>
-            </div>
-          </div>
-
-          <div className="rounded-lg border border-primary/30 bg-primary/8 p-4">
-            <div className="flex items-center gap-2 text-sm font-medium text-primary">
-              <PackageCheck className="h-4 w-4" /> Fulfillment checklist
-            </div>
-            <div className="mt-3 space-y-2 text-xs text-muted-foreground">
-              {[
-                "Payment proof attached",
-                "Gamepass permissions verified",
-                "Support thread linked",
-              ].map((item) => (
-                <div key={item} className="flex items-center gap-2">
-                  <Check className="h-3.5 w-3.5 text-cyan-200" />
-                  {item}
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      </div>
-    </Card>
-  );
-}
-
-function Metric({
-  label,
-  value,
-  trend,
-  cyan = false,
-}: {
-  label: string;
-  value: string;
-  trend: string;
-  cyan?: boolean;
-}) {
-  return (
-    <Card className="border-border/60 bg-gradient-card p-4">
-      <div className="flex items-center justify-between gap-3">
+    <Card className="surface-line relative overflow-hidden border-border/60 bg-gradient-card p-3 shadow-card-soft">
+      <div className="relative flex items-start justify-between gap-4">
         <div>
-          <div className="text-xs uppercase tracking-wider text-muted-foreground">{label}</div>
-          <div className="mt-1 text-2xl font-semibold">{value}</div>
+          <div className="text-xs uppercase tracking-wider text-muted-foreground">
+            Value calculator
+          </div>
+          <div className="mt-1 text-2xl font-semibold">See what you save</div>
         </div>
-        <Badge
-          variant="outline"
-          className={
-            cyan
-              ? "border-cyan-400/30 bg-cyan-400/10 text-cyan-200"
-              : "border-primary/30 bg-primary/10 text-primary"
-          }
-        >
-          {trend}
-        </Badge>
+        <Badge className="border-cyan-400/30 bg-cyan-400/10 text-cyan-200">vs Roblox rate</Badge>
+      </div>
+
+      <div className="mt-3 grid grid-cols-3 gap-1.5 sm:grid-cols-6">
+        {PACKAGES.map((pkg) => (
+          <button
+            key={pkg.id}
+            type="button"
+            onClick={() => setSelectedPackageId(pkg.id)}
+            className={`rounded-md border px-2 py-1 text-center transition-premium ${
+              selectedPackage.id === pkg.id
+                ? "border-cyan-300/60 bg-cyan-300/12 shadow-[0_0_22px_oklch(0.78_0.13_206/0.16)]"
+                : "border-border/60 bg-background/40 hover:border-primary/45"
+            }`}
+          >
+            <div className="text-xs font-semibold">{pkg.robux.toLocaleString("en-US")}</div>
+          </button>
+        ))}
+      </div>
+
+      <div className="relative mt-3 rounded-lg border border-cyan-300/35 bg-cyan-300/10 p-2 shadow-[0_0_34px_oklch(0.78_0.13_206/0.12)]">
+        <div className="grid gap-2 sm:grid-cols-[0.82fr_1.36fr_0.82fr] sm:items-stretch">
+          <div className="rounded-md border border-cyan-300/25 bg-background/35 p-2">
+            <div className="text-xs uppercase tracking-wider text-cyan-100">InstantBlox</div>
+            <div className="mt-1 text-2xl font-bold text-gradient">
+              $<AnimatedNumber value={selectedPackage.price} />
+            </div>
+          </div>
+          <div className="relative overflow-hidden rounded-md border border-emerald-400/55 bg-emerald-400/16 p-3 text-center shadow-[0_0_34px_oklch(0.74_0.14_155/0.24)]">
+            <span className="pointer-events-none absolute -right-3 -top-3 h-10 w-10 rounded-full border border-amber-200/30 bg-amber-300/12" />
+            <div className="flex items-center justify-center gap-2 text-xs uppercase tracking-wider text-emerald-200">
+              <Coins className="h-3.5 w-3.5 text-amber-200" />
+              You save
+            </div>
+            <div className="mt-1 text-4xl font-bold text-emerald-100">
+              $<AnimatedNumber value={savings} />
+            </div>
+            <div className="mt-1 flex flex-wrap items-center justify-center gap-2 text-xs font-semibold text-emerald-200">
+              <span>
+                <AnimatedNumber value={cheaperPercent} />% cheaper
+              </span>
+              {isBestValue && (
+                <Badge className="border-amber-300/35 bg-amber-300/12 px-2 py-0 text-[10px] text-amber-100">
+                  Best value
+                </Badge>
+              )}
+            </div>
+          </div>
+          <div className="rounded-md border border-border/60 bg-background/35 p-2 sm:text-right">
+            <div className="text-xs uppercase tracking-wider text-muted-foreground">
+              Roblox reference
+            </div>
+            <div className="mt-1 text-2xl font-semibold text-muted-foreground line-through">
+              $<AnimatedNumber value={robloxReferencePrice} />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div className="mt-3 grid gap-2 sm:grid-cols-2">
+        <div className="rounded-lg border border-border/60 bg-background/40 p-3">
+          <div className="text-xs uppercase tracking-wider text-muted-foreground">
+            Exchange rate
+          </div>
+          <div className="mt-1 text-2xl font-semibold text-cyan-100">
+            <AnimatedNumber value={selectedRobuxPerDollar} /> Robux
+          </div>
+          <div className="text-xs text-muted-foreground">per $1 at InstantBlox</div>
+        </div>
+        <div className="rounded-lg border border-emerald-400/35 bg-emerald-400/10 p-3">
+          <div className="text-xs uppercase tracking-wider text-emerald-200">Rate advantage</div>
+          <div className="mt-1 text-2xl font-semibold text-emerald-100">
+            +<AnimatedNumber value={rateAdvantage} />
+          </div>
+          <div className="text-xs text-emerald-200">more Robux per $1 vs reference</div>
+        </div>
       </div>
     </Card>
   );
 }
 
-function MetricMini({ label, value }: { label: string; value: string }) {
+function AnimatedNumber({
+  value,
+  format = (number) => Math.round(number).toLocaleString("en-US"),
+}: {
+  value: number;
+  format?: (value: number) => string;
+}) {
+  const [displayValue, setDisplayValue] = useState(value);
+  const displayValueRef = useRef(value);
+  const animationFrameRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    const startValue = displayValueRef.current;
+    const difference = value - startValue;
+    let frame = 0;
+    const frameCount = 18;
+
+    if (difference === 0) return;
+
+    if (animationFrameRef.current) {
+      window.cancelAnimationFrame(animationFrameRef.current);
+    }
+
+    const step = () => {
+      frame += 1;
+      const progress = 1 - Math.pow(1 - frame / frameCount, 3);
+      const nextValue = startValue + difference * progress;
+      displayValueRef.current = nextValue;
+      setDisplayValue(nextValue);
+
+      if (frame < frameCount) {
+        animationFrameRef.current = window.requestAnimationFrame(step);
+      }
+    };
+
+    animationFrameRef.current = window.requestAnimationFrame(step);
+
+    return () => {
+      if (animationFrameRef.current) {
+        window.cancelAnimationFrame(animationFrameRef.current);
+      }
+    };
+  }, [value]);
+
+  return <>{format(displayValue)}</>;
+}
+
+function PackageCard({ pkg }: { pkg: (typeof PACKAGES)[number] }) {
+  const discount = getPackageDiscount(pkg);
+  const robuxPerDollar = Math.round(pkg.robux / pkg.price);
+  const isBestValue = pkg.robux === Math.max(...PACKAGES.map((item) => item.robux));
+  const queuePriority =
+    pkg.robux >= 5000
+      ? "Max priority"
+      : pkg.robux >= 3500
+        ? "High priority"
+        : pkg.robux >= 2000
+          ? "Priority"
+          : "Standard";
+
   return (
-    <div className="rounded-md border border-border/60 bg-card/70 p-2">
-      <div className="text-[10px] uppercase tracking-wider text-muted-foreground">{label}</div>
-      <div className="mt-1 text-sm font-semibold">{value}</div>
-    </div>
+    <Card
+      className={`group surface-line relative overflow-hidden border-border/60 bg-gradient-card p-6 transition-premium hover:-translate-y-1 hover:border-primary/45 hover:shadow-glow ${
+        pkg.popular ? "ring-1 ring-primary/40" : ""
+      } ${discount ? "border-cyan-300/35 shadow-violet-soft" : ""}`}
+    >
+      {pkg.popular && (
+        <Badge className="absolute right-4 top-4 border-primary/30 bg-primary/15 text-primary">
+          Most Popular
+        </Badge>
+      )}
+      {isBestValue && (
+        <Badge className="absolute right-4 top-4 border-amber-300/35 bg-amber-300/12 text-amber-100">
+          Best value
+        </Badge>
+      )}
+      {discount > 0 && (
+        <div
+          className={`absolute right-4 rounded-md border border-cyan-300/45 bg-cyan-300/12 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider text-cyan-100 shadow-[0_0_24px_oklch(0.78_0.13_206/0.24)] ${
+            isBestValue ? "top-12" : "top-4"
+          }`}
+        >
+          Save {discount}% - more value
+        </div>
+      )}
+      <div className="text-sm uppercase tracking-wider text-muted-foreground">{pkg.name}</div>
+      <div className="mt-2 flex items-baseline gap-2">
+        <span className="text-4xl font-bold text-gradient">
+          {pkg.robux.toLocaleString("en-US")}
+        </span>
+        <span className="text-sm text-muted-foreground">Robux</span>
+      </div>
+      <div className="mt-1 flex items-baseline gap-2">
+        <span className="text-2xl font-semibold">${formatPackagePrice(pkg.price)}</span>
+        {discount > 0 && (
+          <span className="text-xs text-muted-foreground line-through">
+            ${formatPackagePrice(getPackageBasePrice(pkg))}
+          </span>
+        )}
+      </div>
+      {discount > 0 && (
+        <div className="mt-3 rounded-md border border-cyan-300/30 bg-cyan-300/10 px-3 py-2 text-xs font-medium text-cyan-100">
+          Bigger package, better rate per Robux.
+        </div>
+      )}
+      <div className="mt-4 flex items-center gap-1.5 text-sm text-muted-foreground">
+        <Coins className="h-4 w-4 text-amber-200" /> {robuxPerDollar} Robux per $1
+      </div>
+      <div className="mt-4 rounded-md border border-border/60 bg-background/45 px-3 py-2 text-xs text-muted-foreground">
+        <span className="text-cyan-200">Status:</span> Queue priority: {queuePriority}
+      </div>
+      <Button
+        className="mt-6 w-full bg-gradient-primary text-primary-foreground hover:opacity-90"
+        asChild
+      >
+        <Link to="/new-order" search={{ pkg: pkg.id }}>
+          Order now
+        </Link>
+      </Button>
+    </Card>
   );
 }

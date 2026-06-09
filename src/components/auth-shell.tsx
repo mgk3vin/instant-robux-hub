@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { Zap } from "lucide-react";
+import { BrandLogo } from "@/components/brand-logo";
 import type { ReactNode } from "react";
 
 export function AuthShell({ title, subtitle, children, footer }: { title: string; subtitle?: string; children: ReactNode; footer?: ReactNode }) {
@@ -9,11 +9,8 @@ export function AuthShell({ title, subtitle, children, footer }: { title: string
         <div className="absolute left-1/2 top-1/3 h-[400px] w-[400px] -translate-x-1/2 rounded-full bg-primary/15 blur-[120px]" />
       </div>
       <div className="mx-auto flex min-h-screen max-w-md flex-col px-4 py-10">
-        <Link to="/" className="mb-10 flex items-center gap-2 font-semibold">
-          <span className="grid h-8 w-8 place-items-center rounded-lg bg-gradient-primary shadow-glow">
-            <Zap className="h-4 w-4 text-primary-foreground" />
-          </span>
-          InstantBlox
+        <Link to="/" className="mb-10 flex items-center gap-2">
+          <BrandLogo />
         </Link>
         <div className="rounded-2xl border border-border/60 bg-gradient-card p-8 shadow-card-soft">
           <h1 className="text-2xl font-semibold">{title}</h1>
