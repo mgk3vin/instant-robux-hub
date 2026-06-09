@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { ExternalLink, FileText, Loader2, XCircle } from "lucide-react";
+import { ExternalLink, FileText, XCircle } from "lucide-react";
+import { BrandLoader } from "@/components/brand-logo";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -53,7 +54,7 @@ export function PaymentProofViewer({
   if (loading) {
     return (
       <div className="flex items-center gap-2 text-sm text-muted-foreground">
-        <Loader2 className="h-4 w-4 animate-spin" /> Loading proof...
+        <BrandLoader className="h-4 w-4" /> Loading proof...
       </div>
     );
   }

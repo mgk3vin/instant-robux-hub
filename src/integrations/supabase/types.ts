@@ -249,7 +249,13 @@ export type Database = {
       app_role: "admin" | "user";
       chat_sender_role: "user" | "admin" | "system";
       chat_status: "open" | "closed";
-      order_status: "pending" | "payment_received" | "processing" | "delivered" | "cancelled";
+      order_status:
+        | "pending"
+        | "payment_received"
+        | "processing"
+        | "sent"
+        | "delivered"
+        | "cancelled";
       payment_method: "crypto" | "paypal" | "card";
     };
     CompositeTypes: {
@@ -379,7 +385,7 @@ export const Constants = {
       app_role: ["admin", "user"],
       chat_sender_role: ["user", "admin", "system"],
       chat_status: ["open", "closed"],
-      order_status: ["pending", "payment_received", "processing", "delivered", "cancelled"],
+      order_status: ["pending", "payment_received", "processing", "sent", "delivered", "cancelled"],
       payment_method: ["crypto", "paypal", "card"],
     },
   },

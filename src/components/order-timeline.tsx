@@ -34,7 +34,7 @@ export function OrderProgressBar({
           style={{ width: `${progress}%` }}
         />
       </div>
-      <div className={`grid grid-cols-4 gap-2 ${compact ? "text-[10px]" : "text-xs"}`}>
+      <div className={`grid grid-cols-5 gap-2 ${compact ? "text-[10px]" : "text-xs"}`}>
         {ORDER_PROGRESS_STEPS.map((step, index) => {
           const done = index <= activeIndex;
           return (
@@ -68,6 +68,11 @@ const LEGACY_STEPS: Array<{ status: OrderStatus; label: string; description: str
     description: "The delivery is being prepared.",
   },
   {
+    status: "sent",
+    label: "Sent",
+    description: "Delivery has been sent. Roblox may take up to 3 days to finalize it.",
+  },
+  {
     status: "delivered",
     label: "Delivered",
     description: "Robux delivery has been completed.",
@@ -90,9 +95,11 @@ export function OrderTimeline({ status }: { status: OrderStatus }) {
       <OrderProgressBar status={status} />
       <div className="space-y-3">
         {LEGACY_STEPS.map((step, index) => {
-          const done = index <= activeIndex;
+          const active = index === activeIndex;
+          const sentWaiting = step.status === "sent" && active;
+          const done = index <= activeIndex && !sentWaiting;
           const next = index === activeIndex + 1;
-          const Icon = done ? CheckCircle2 : next ? Clock : Circle;
+          const Icon = done ? CheckCircle2 : sentWaiting || next ? Clock : Circle;
 
           return (
             <div key={step.status} className="flex gap-3">
@@ -100,9 +107,11 @@ export function OrderTimeline({ status }: { status: OrderStatus }) {
                 className={`mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-full border ${
                   done
                     ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-300"
-                    : next
-                      ? "border-amber-500/40 bg-amber-500/15 text-amber-300"
-                      : "border-border bg-muted/20 text-muted-foreground"
+                    : sentWaiting
+                      ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-300"
+                      : next
+                        ? "border-amber-500/40 bg-amber-500/15 text-amber-300"
+                        : "border-border bg-muted/20 text-muted-foreground"
                 }`}
               >
                 <Icon className="h-4 w-4" />

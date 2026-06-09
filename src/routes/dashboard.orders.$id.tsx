@@ -7,10 +7,10 @@ import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
 import { STATUS_COLOR, STATUS_LABEL } from "@/lib/packages";
+import { BrandLoader } from "@/components/brand-logo";
 import {
   ArrowLeft,
   Upload,
-  Loader2,
   XCircle,
   Copy,
   CreditCard,
@@ -106,7 +106,7 @@ function OrderDetail() {
   if (loading)
     return (
       <DashboardShell>
-        <Loader2 className="h-6 w-6 animate-spin text-primary" />
+        <BrandLoader className="h-8 w-8" />
       </DashboardShell>
     );
   if (!order)
@@ -259,7 +259,7 @@ function OrderDetail() {
   );
 }
 function canCancel(status: Order["status"]) {
-  return status !== "cancelled" && status !== "delivered";
+  return status !== "cancelled" && status !== "sent" && status !== "delivered";
 }
 function F({ l, v }: { l: string; v: React.ReactNode }) {
   return (

@@ -8,6 +8,7 @@ export const ORDER_PROGRESS_STEPS: Array<{ status: OrderStatus; label: string; s
   { status: "pending", label: "Submitted", short: "Submitted" },
   { status: "payment_received", label: "Payment Review", short: "Review" },
   { status: "processing", label: "Processing", short: "Processing" },
+  { status: "sent", label: "Sent", short: "Sent" },
   { status: "delivered", label: "Delivered", short: "Delivered" },
 ];
 
@@ -15,7 +16,8 @@ const STEP_INDEX: Record<OrderStatus, number> = {
   pending: 0,
   payment_received: 1,
   processing: 2,
-  delivered: 3,
+  sent: 3,
+  delivered: 4,
   cancelled: -1,
 };
 
@@ -35,6 +37,7 @@ export function getPaymentProofStatus(order: Pick<Order, "payment_proof" | "stat
   if (
     order.status === "payment_received" ||
     order.status === "processing" ||
+    order.status === "sent" ||
     order.status === "delivered"
   ) {
     return {
@@ -70,7 +73,7 @@ export function findPackageIdFromOrder(order: Pick<Order, "package_name" | "pack
   if (byPrice) return byPrice.id;
 
   const byRobux = PACKAGES.find((pkg) => order.package_name.includes(String(pkg.robux)));
-  return byRobux?.id ?? PACKAGES[0]?.id ?? "p800";
+  return byRobux?.id ?? PACKAGES[0]?.id ?? "p1000";
 }
 
 export function calculateRewardStats(orders: Order[]) {
@@ -95,6 +98,16 @@ export function buildOrderNotification(order: Order) {
     return {
       title: "Order delivered",
       body: `${order.package_name} for @${order.roblox_username} is complete.`,
+      tone: "success" as const,
+      createdAt: order.updated_at,
+      orderId: order.id,
+    };
+  }
+
+  if (order.status === "sent") {
+    return {
+      title: "Delivery sent",
+      body: `${order.package_name} for @${order.roblox_username} was sent. Roblox may take up to 3 days before it is fully delivered.`,
       tone: "success" as const,
       createdAt: order.updated_at,
       orderId: order.id,

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouterState } from "@tanstack/react-router";
-import { MessageCircle, X, Send, Loader2, ChevronLeft, CheckCircle2 } from "lucide-react";
+import { BrandLoader } from "@/components/brand-logo";
+import { MessageCircle, X, Send, ChevronLeft, CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -48,6 +49,7 @@ const STATUS_LABEL_FALLBACK: Record<string, string> = {
   pending: "Pending",
   payment_received: "Payment received",
   processing: "Processing",
+  sent: "Sent",
   delivered: "Delivered",
   cancelled: "Cancelled",
 };
@@ -438,7 +440,7 @@ function ChatHome({
 
       {busy && (
         <div className="flex items-center justify-center py-2 text-xs text-muted-foreground">
-          <Loader2 className="mr-2 h-3 w-3 animate-spin" /> Opening chat...
+          <BrandLoader className="mr-2 h-3.5 w-3.5" /> Opening chat...
         </div>
       )}
     </div>

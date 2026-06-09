@@ -27,6 +27,7 @@ import type { Enums, Tables } from "@/integrations/supabase/types";
 import { STATUS_COLOR, STATUS_LABEL } from "@/lib/packages";
 import { OrderTimeline } from "@/components/order-timeline";
 import { PaymentProofViewer } from "@/components/payment-proof-viewer";
+import { BrandLoader } from "@/components/brand-logo";
 import { lookupRobloxProfile } from "@/lib/roblox.functions";
 import { useServerFn } from "@tanstack/react-start";
 import type { LucideIcon } from "lucide-react";
@@ -43,7 +44,6 @@ import {
   Copy,
   ExternalLink,
   ShieldCheck,
-  Loader2,
   PackageSearch,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -72,8 +72,9 @@ const SORT_LABELS: Record<SortKey, string> = {
 
 const NEXT_STATUS: Partial<Record<OrderStatus, OrderStatus>> = {
   pending: "payment_received",
-  payment_received: "delivered",
-  processing: "delivered",
+  payment_received: "processing",
+  processing: "sent",
+  sent: "delivered",
 };
 
 function AdminHome() {
@@ -87,18 +88,18 @@ function AdminHome() {
     direction: "desc",
   });
 
-  const load = () => {
+  const load = async () => {
     setLoading(true);
-    return supabase
+    const { data } = await supabase
       .from("orders")
       .select("*")
-      .order("created_at", { ascending: false })
-      .then(({ data }) => setOrders(data ?? []))
-      .finally(() => setLoading(false));
+      .order("created_at", { ascending: false });
+    setOrders(data ?? []);
+    setLoading(false);
   };
 
   useEffect(() => {
-    load();
+    void load();
   }, []);
 
   const stats = {
@@ -522,7 +523,7 @@ function OrderDetailsDialog({
                 <div className="flex-1 space-y-1.5">
                   {loadingRoblox ? (
                     <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                      <Loader2 className="h-3.5 w-3.5 animate-spin" /> Loading Roblox profile...
+                      <BrandLoader className="h-4 w-4" /> Loading Roblox profile...
                     </div>
                   ) : roblox ? (
                     <>

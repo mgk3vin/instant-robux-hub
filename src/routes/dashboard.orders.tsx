@@ -84,7 +84,7 @@ function OrdersList() {
       <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
         <h1 className="text-2xl font-semibold">My orders</h1>
         <Button asChild className="bg-gradient-primary text-primary-foreground">
-          <Link to="/new-order">
+          <Link to="/new-order" search={{ pkg: undefined }}>
             <Plus className="mr-1.5 h-4 w-4" /> New order
           </Link>
         </Button>
@@ -107,7 +107,9 @@ function OrdersList() {
               progress.
             </p>
             <Button className="mt-4 bg-gradient-primary text-primary-foreground" asChild>
-              <Link to="/new-order">Create your first order</Link>
+              <Link to="/new-order" search={{ pkg: undefined }}>
+                Create your first order
+              </Link>
             </Button>
           </div>
         ) : (
@@ -325,7 +327,7 @@ function saveReorderDraft(order: Order) {
 }
 
 function canCancel(status: Order["status"]) {
-  return status !== "cancelled" && status !== "delivered";
+  return status !== "cancelled" && status !== "sent" && status !== "delivered";
 }
 
 function Info({
